@@ -1,4 +1,5 @@
 #include "Audio.h"
+#include "UltraPak.h"
 #include <cmath>
 #include <cstdlib>
 #include <vector>
@@ -1769,10 +1770,30 @@ void AudioManager::Init() {
         { SFX_VOICE_DEVIL_TAUNT,     "assets/ultra/voices/voice_devil_taunt.wav",     0.96f },
         { SFX_DEVIL_LAUGH,           "assets/ultra/voices/voice_devil_taunt.wav",     0.96f },
         { SFX_VOICE_FALSE_MERCY,     "assets/ultra/voices/voice_false_mercy.wav",     0.98f },
+        { SFX_VOICE_MISSION_1,       "assets/ultra/voices/voice_mission_1.wav",       0.98f },
+        { SFX_VOICE_MISSION_2,       "assets/ultra/voices/voice_mission_2.wav",       0.98f },
+        { SFX_VOICE_MISSION_3,       "assets/ultra/voices/voice_mission_3.wav",       0.98f },
+        { SFX_VOICE_MISSION_4,       "assets/ultra/voices/voice_mission_4.wav",       0.98f },
+        { SFX_VOICE_MISSION_5,       "assets/ultra/voices/voice_mission_5.wav",       0.98f },
+        { SFX_VOICE_BOARD_01,        "assets/ultra/voices/voice_board_01.wav",        0.98f },
+        { SFX_VOICE_BOARD_02,        "assets/ultra/voices/voice_board_02.wav",        0.98f },
+        { SFX_VOICE_BOARD_03,        "assets/ultra/voices/voice_board_03.wav",        0.98f },
+        { SFX_VOICE_BOARD_04,        "assets/ultra/voices/voice_board_04.wav",        0.98f },
+        { SFX_VOICE_BOARD_05,        "assets/ultra/voices/voice_board_05.wav",        0.98f },
+        { SFX_VOICE_BOARD_06,        "assets/ultra/voices/voice_board_06.wav",        0.98f },
+        { SFX_VOICE_BOARD_07,        "assets/ultra/voices/voice_board_07.wav",        0.98f },
+        { SFX_VOICE_BOARD_08,        "assets/ultra/voices/voice_board_08.wav",        0.98f },
+        { SFX_VOICE_BOARD_09,        "assets/ultra/voices/voice_board_09.wav",        0.98f },
+        { SFX_VOICE_BOARD_10,        "assets/ultra/voices/voice_board_10.wav",        0.98f },
+        { SFX_VOICE_BOARD_11,        "assets/ultra/voices/voice_board_11.wav",        0.98f },
+        { SFX_VOICE_BOARD_12,        "assets/ultra/voices/voice_board_12.wav",        0.98f },
+        { SFX_VOICE_BOARD_13,        "assets/ultra/voices/voice_board_13.wav",        0.98f },
     };
     for (const auto& ve : voiceFiles) {
-        if (FileExists(ve.file)) {
-            Sound vs = LoadSound(ve.file);
+        Wave vw = UltraPak::LoadWaveAsset(ve.file);
+        if (vw.data != nullptr && vw.frameCount > 0) {
+            Sound vs = LoadSoundFromWave(vw);
+            UnloadWave(vw);
             if (vs.frameCount > 0) {
                 if (s_sounds[ve.id].frameCount > 0) UnloadSound(s_sounds[ve.id]);
                 SetSoundVolume(vs, ve.vol);
@@ -1843,6 +1864,25 @@ void AudioManager::PlaySfx(SoundEffect sfx) {
     if (!s_initialized) return;
     if (sfx >= 0 && sfx < SFX_COUNT) {
         PlaySound(s_sounds[sfx]);
+    }
+}
+
+void AudioManager::PlayMissionVoice(int missionNumber) {
+    if (!s_initialized) return;
+    if (missionNumber >= 1 && missionNumber <= 5) {
+        PlaySfx(static_cast<SoundEffect>(SFX_VOICE_MISSION_1 + (missionNumber - 1)));
+    }
+}
+
+void AudioManager::PlayBoardIntroVoice(int stageId) {
+    if (!s_initialized) return;
+    // Stop any lingering mission-map voice so the board callout rings crystal clear!
+    for (int m = 0; m < 5; ++m) {
+        Sound& ms = s_sounds[SFX_VOICE_MISSION_1 + m];
+        if (ms.frameCount > 0 && IsSoundPlaying(ms)) StopSound(ms);
+    }
+    if (stageId >= 1 && stageId <= 13) {
+        PlaySfx(static_cast<SoundEffect>(SFX_VOICE_BOARD_01 + (stageId - 1)));
     }
 }
 

@@ -39,7 +39,9 @@ scratch/
 *.tmp
 *.bak
 
-# Handheld distribution duplicates
+# Handheld & local distribution asset mirrors
 dist_rg353v/ports/Nazarene/assets/
 dist_rg353v/ports/Nazarene/title.jpg
 dist_rg353v/ports/Nazarene/title.png
+ultra/assets/
+*.pak

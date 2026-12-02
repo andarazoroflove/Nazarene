@@ -421,6 +421,7 @@ public:
 
     // Sprite drawing helpers
     static void DrawSprite(SpriteId id, float x, float y, bool flipH = false, Color tint = WHITE);
+    static void DrawSpriteCentered(SpriteId id, float centerX, float bottomY, float targetH, bool flipH = false, Color tint = WHITE);
     static void DrawTile(TileId id, float x, float y, Color tint = WHITE);
     
     // Parallax background drawing (Supports all stages 1 through 6)
@@ -449,6 +450,7 @@ public:
     static void DrawFinishHimBanner(float time, float alpha);
     static void DrawDivineJudgmentFinisher(float bossScreenX, float bossScreenY, int stageId, float timer);
     static void DrawDivineWrathHyperCutIn(float timer);
+    static void DrawStageIntroBanner(int missionNumber, int areaNumber, int stageId, float timer);
     static void DrawForegroundParallaxAccents(float cameraX, float time, int stageId);
     static void DrawRainbow(float alpha, float time);
     static Texture2D GetHeavenSkeeBallBg() { return s_ultraHeavenSkeeBallBg; }

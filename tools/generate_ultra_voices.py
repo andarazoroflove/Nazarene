@@ -34,6 +34,25 @@ LINES = [
     ("voice_hosanna.wav",         "Hosanna in the Highest!",                      -2, 0.82, "god"),
     ("voice_devil_taunt.wav",     "Feel the sting of the pit! Ha ha ha!",         -2, 0.70, "devil"),
     ("voice_false_mercy.wav",     "Kneel, my son... and accept my mercy.",        -3, 0.76, "god"),
+    # Mission Overview & Per-Board Stage-Start Callouts!
+    ("voice_mission_1.wav",       "Mission One!",                                 -2, 0.79, "god"),
+    ("voice_mission_2.wav",       "Mission Two!",                                 -2, 0.79, "god"),
+    ("voice_mission_3.wav",       "Mission Three!",                               -2, 0.79, "god"),
+    ("voice_mission_4.wav",       "Mission Four!",                                -2, 0.79, "god"),
+    ("voice_mission_5.wav",       "Mission Five! Final Conflict!",                -2, 0.78, "god"),
+    ("voice_board_01.wav",        "Mission One! Stage One! Fight!",               -1, 0.81, "god"),
+    ("voice_board_02.wav",        "Mission One! Stage Two! Fight!",               -1, 0.81, "god"),
+    ("voice_board_03.wav",        "Mission One! Stage Three! Fight!",             -1, 0.81, "god"),
+    ("voice_board_04.wav",        "Mission Two! Stage One! Fight!",               -1, 0.81, "god"),
+    ("voice_board_05.wav",        "Mission Two! Stage Two! Fight!",               -1, 0.81, "god"),
+    ("voice_board_06.wav",        "Mission Two! Stage Three! Fight!",             -1, 0.81, "god"),
+    ("voice_board_07.wav",        "Mission Three! Stage One! Fight!",             -1, 0.81, "god"),
+    ("voice_board_08.wav",        "Mission Three! Stage Two! Fight!",             -1, 0.81, "god"),
+    ("voice_board_09.wav",        "Mission Three! Stage Three! Fight!",           -1, 0.81, "god"),
+    ("voice_board_10.wav",        "Mission Four! Stage One! Fight!",              -1, 0.81, "god"),
+    ("voice_board_11.wav",        "Mission Four! Stage Two! Fight!",              -1, 0.81, "god"),
+    ("voice_board_12.wav",        "Mission Four! Stage Three! Fight!",            -1, 0.81, "god"),
+    ("voice_board_13.wav",        "Mission Five! Golgotha Summit! Fight!",        -2, 0.79, "god"),
 ]
 
 

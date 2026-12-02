@@ -603,7 +603,7 @@ void Level::Draw(float cameraX) {
     for (int ty = 0; ty < LEVEL_TILES_Y; ++ty) {
         for (int tx = startCol; tx <= endCol; ++tx) {
             TileId id = m_tilemap[ty][tx];
-            if (id == TILE_AIR) continue;
+            if (id == TILE_AIR || (m_stageId == 13 && id == TILE_GATE_FRAME)) continue;
 
             float drawX = tx * TILE_SIZE;
             float drawY = ty * TILE_SIZE;
@@ -656,6 +656,10 @@ void Level::Draw(float cameraX) {
             GraphicsManager::DrawDropShadow(cx, b.position.y + 15.0f, 14.0f, 3.5f);
 
             GraphicsManager::DrawSprite(pickupSpr, b.position.x, b.position.y + floatY);
+
+            // Radiant CPS-2 Golden Halo Ring hovering above sacred relic (exact concept_01 detail!)
+            DrawEllipseLines(static_cast<int>(cx), static_cast<int>(b.position.y + floatY - 6.0f), 8.5f, 2.4f, COLOR_GOLD_BRIGHT);
+            DrawEllipseLines(static_cast<int>(cx), static_cast<int>(b.position.y + floatY - 6.0f), 7.5f, 1.8f, WHITE);
 
             // Orbiting twin celestial gleams
             float orbA = b.floatTimer * 3.8f;

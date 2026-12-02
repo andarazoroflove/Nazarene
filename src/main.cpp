@@ -12,6 +12,7 @@
 #include "Shaders.h"
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <algorithm>
 
 enum class GameState {
@@ -143,7 +144,9 @@ int main(int argc, char* argv[]) {
     Vector2 finisherBossPos = { 160.0f, 140.0f };
     float cameraShakeTimer = 0.0f;
     float cameraShakeMagnitude = 0.0f;
+    float stageIntroTimer = 0.0f;
     bool titleVoicePlayed = false;
+    bool missionMapVoicePlayed = false;
     float cloudCoverage = 0.0f;
     float lightningTimer = 3.5f;
     float lightningFlashTimer = 0.0f;
@@ -238,6 +241,122 @@ int main(int argc, char* argv[]) {
     int crtMode = 0; // 0 = Arcade CRT (Scanlines + Mask), 1 = Soft Scanlines, 2 = Sharp Pixels
     float crtNoticeTimer = 0.0f;
 
+    // Optional automated GPU screenshot verification mode (--dump-ultra-screens <dir>)
+    if (argc > 2 && std::strcmp(argv[1], "--dump-ultra-screens") == 0) {
+        const char* outDir = argv[2];
+        auto saveTargetPng = [&](const char* filename) {
+            Image img = LoadImageFromTexture(targetBuffer.texture);
+            ImageFlipVertical(&img);
+            char full[512];
+            snprintf(full, sizeof(full), "%s/%s", outDir, filename);
+            ExportImage(img, full);
+            UnloadImage(img);
+        };
+
+        // 1. Mission 1 Overview Map (Area 2 active, Area 1 Smitten!)
+        BeginTextureMode(targetBuffer);
+        ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
+        GraphicsManager::DrawMissionMap(1, 2, true, false, false, 1.4f);
+        rlPopMatrix();
+        EndTextureMode();
+        saveTargetPng("verify_01_mission1_map.png");
+
+        // 2. Stage 1 Opening with "MISSION ONE" Intro Banner
+        StartMission(1, 1);
+        player.SetPosition({ 82.0f, GROUND_Y - 30.0f });
+        camera.target.x = 0.0f;
+        BeginTextureMode(targetBuffer);
+        ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
+        GraphicsManager::DrawParallaxBackground(camera.target.x, 1.2f, 1);
+        rlPushMatrix();
+        rlTranslatef(-camera.target.x, 0.0f, 0.0f);
+        level.Draw(camera.target.x);
+        enemyManager.Draw();
+        player.Draw();
+        rlPopMatrix();
+        GraphicsManager::DrawForegroundParallaxAccents(camera.target.x, 1.2f, 1);
+        GraphicsManager::DrawStageIntroBanner(1, 1, 1, 1.1f);
+        GraphicsManager::DrawArcadeHud(12400, 3, 3, PLAYER_MAX_HP, 0, true, 1, 4, 1, 174.0f, 1.2f);
+        DrawText("HI", 240, 5, 10, BLACK); DrawText("HI", 239, 4, 10, COLOR_CRIMSON_BRIGHT);
+        DrawText("350140", 260, 5, 10, BLACK); DrawText("350140", 259, 4, 10, Color{ 255, 245, 180, 255 });
+        rlPopMatrix();
+        EndTextureMode();
+        saveTargetPng("verify_02_stage01_intro.png");
+
+        // 3. Stage 1 Mid-Stage Action (Aqueducts, Crate, Relic Halo, Guards!)
+        camera.target.x = 185.0f;
+        player.SetPosition({ 256.0f, GROUND_Y - 30.0f });
+        BeginTextureMode(targetBuffer);
+        ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
+        GraphicsManager::DrawParallaxBackground(camera.target.x, 2.5f, 1);
+        rlPushMatrix();
+        rlTranslatef(-camera.target.x, 0.0f, 0.0f);
+        level.Draw(camera.target.x);
+        enemyManager.Draw();
+        player.Draw();
+        rlPopMatrix();
+        GraphicsManager::DrawForegroundParallaxAccents(camera.target.x, 2.5f, 1);
+        GraphicsManager::DrawArcadeHud(24800, 3, 3, PLAYER_MAX_HP, 0, true, 2, 4, 1, 152.0f, 2.5f);
+        DrawText("HI", 240, 5, 10, BLACK); DrawText("HI", 239, 4, 10, COLOR_CRIMSON_BRIGHT);
+        DrawText("350140", 260, 5, 10, BLACK); DrawText("350140", 259, 4, 10, Color{ 255, 245, 180, 255 });
+        rlPopMatrix();
+        EndTextureMode();
+        saveTargetPng("verify_03_stage01_action.png");
+
+        // 4. Stage 2 Inner Temple
+        StartMission(1, 2);
+        camera.target.x = 140.0f;
+        player.SetPosition({ 210.0f, GROUND_Y - 30.0f });
+        BeginTextureMode(targetBuffer);
+        ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
+        GraphicsManager::DrawParallaxBackground(camera.target.x, 3.1f, 2);
+        rlPushMatrix();
+        rlTranslatef(-camera.target.x, 0.0f, 0.0f);
+        level.Draw(camera.target.x);
+        enemyManager.Draw();
+        player.Draw();
+        rlPopMatrix();
+        GraphicsManager::DrawForegroundParallaxAccents(camera.target.x, 3.1f, 2);
+        GraphicsManager::DrawArcadeHud(46200, 3, 3, PLAYER_MAX_HP, 0, true, 1, 4, 2, 165.0f, 3.1f);
+        rlPopMatrix();
+        EndTextureMode();
+        saveTargetPng("verify_04_stage02_temple.png");
+
+        // 5. Stage 13 Golgotha Summit
+        StartMission(5, 1);
+        player.SetPosition({ 90.0f, GROUND_Y - 30.0f });
+        camera.target.x = 0.0f;
+        BeginTextureMode(targetBuffer);
+        ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
+        GraphicsManager::DrawParallaxBackground(0.0f, 4.0f, 13);
+        rlPushMatrix();
+        level.Draw(0.0f);
+        enemyManager.Draw();
+        player.Draw();
+        rlPopMatrix();
+        GraphicsManager::DrawArcadeHud(198500, 3, 3, PLAYER_MAX_HP, 0, true, 4, 4, 13, 140.0f, 4.0f);
+        rlPopMatrix();
+        EndTextureMode();
+        saveTargetPng("verify_05_stage13_golgotha.png");
+
+        if (crtShader.id > 0) UnloadShader(crtShader);
+        UnloadRenderTexture(targetBuffer);
+        GraphicsManager::Close();
+        AudioManager::Close();
+        CloseWindow();
+        return 0;
+    }
+
     // 5. Main Game Loop
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
@@ -266,8 +385,15 @@ int main(int argc, char* argv[]) {
             finisherTimer -= dt;
             if (finisherTimer < 0.0f) finisherTimer = 0.0f;
         }
+        if (stageIntroTimer > 0.0f) {
+            stageIntroTimer -= dt;
+            if (stageIntroTimer < 0.0f) stageIntroTimer = 0.0f;
+        }
         if (gameState != GameState::TITLE) {
             titleVoicePlayed = false;
+        }
+        if (gameState != GameState::MISSION_MAP) {
+            missionMapVoicePlayed = false;
         }
 
         // --- State Machine Updates ---
@@ -404,8 +530,8 @@ int main(int argc, char* argv[]) {
                             area3Cleared = false;
                             StartMission(missionNumber, currentArea);
                             gameState = GameState::GAMEPLAY;
-                            AudioManager::PlaySfx(SFX_VICTORY);
-                            AudioManager::PlaySfx(SFX_VOICE_GO_FORTH);
+                            stageIntroTimer = 2.80f;
+                            AudioManager::PlayBoardIntroVoice(GetCurrentStageId());
                         }
                     }
                 }
@@ -413,6 +539,10 @@ int main(int argc, char* argv[]) {
             }
 
             case GameState::MISSION_MAP: {
+                if (!missionMapVoicePlayed) {
+                    missionMapVoicePlayed = true;
+                    AudioManager::PlayMissionVoice(missionNumber);
+                }
                 // Select button on controller instantly ends mission and returns to main screen
                 if (input.coinPressed) {
                     AudioManager::StopAllMusic();
@@ -427,8 +557,8 @@ int main(int argc, char* argv[]) {
                 if (missionMapTimer >= 0.5f && (input.startPressed || input.jumpPressed || input.attackPressed || missionMapTimer >= 4.2f)) {
                     StartMission(missionNumber, currentArea);
                     gameState = GameState::GAMEPLAY;
-                    AudioManager::PlaySfx(SFX_VICTORY);
-                    AudioManager::PlaySfx(SFX_VOICE_GO_FORTH);
+                    stageIntroTimer = 2.80f;
+                    AudioManager::PlayBoardIntroVoice(GetCurrentStageId());
                 }
                 break;
             }
@@ -1161,13 +1291,18 @@ int main(int argc, char* argv[]) {
                 DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Color{ 255, 255, 255, fa });
             }
 
-            // 3b. "FINISH HIM!" Arcade Banner
+            // 3b. "SMITE HIM!!" Arcade Banner
             if (finishHimBannerTimer > 0.0f) {
                 float bannerA = std::min(1.0f, finishHimBannerTimer);
                 GraphicsManager::DrawFinishHimBanner(static_cast<float>(GetTime()), bannerA);
             }
 
-            // 4. Authentic Sega System 16 Floating Arcade HUD (Transparent over action, drop shadow, yellow timer)
+            // 3c. CPS-2 Stage-Start "MISSION ONE" .. "MISSION FIVE" Intro Banner!
+            if (stageIntroTimer > 0.0f) {
+                GraphicsManager::DrawStageIntroBanner(missionNumber, currentArea, curStage, stageIntroTimer);
+            }
+
+            // 4. Capcom CPS-2 Floating Arcade HUD
             GraphicsManager::DrawArcadeHud(
                 player.GetScore(),
                 player.GetLives(),
@@ -1182,55 +1317,57 @@ int main(int argc, char* argv[]) {
                 static_cast<float>(GetTime())
             );
 
-            // 5. Boss Health Bar (Top Screen under HUD when inside Arena)
+            // 5. Top-Right CPS-2 Boss Health Gauge (or HI Score when outside Boss Arena!)
+            bool drewBossBar = false;
             if (level.IsArenaLockedDown()) {
                 Enemy* b = enemyManager.GetBoss();
                 if (b && !b->IsWitheredDead()) {
-                    int bw = VIRTUAL_WIDTH - 60;
-                    int bx = (VIRTUAL_WIDTH - bw) / 2;
-                    int by = 22;
-
-                    DrawRectangle(bx, by, bw, 14, Color{ 16, 12, 22, 220 });
-                    DrawRectangleLines(bx, by, bw, 14, COLOR_ROMAN_GOLD);
-                    DrawRectangleLines(bx + 1, by + 1, bw - 2, 12, Color{ 60, 42, 18, 255 });
-
-                    const char* bossName = "CENTURION BRUTUS";
-                    if (curStage == 2) bossName = "COMMANDER MALCHUS";
+                    drewBossBar = true;
+                    const char* bossName = "BOSS BRUTUS";
+                    if (curStage == 2) bossName = "BOSS MALCHUS";
                     else if (curStage == 3) bossName = "PRAETOR LONGINUS";
-                    else if (curStage == 4) bossName = "TORMENTOR DECURION";
-                    else if (curStage == 5) bossName = "SHADOW INQUISITOR";
-                    else if (curStage == 6) bossName = "CHRISTUS TENEBRIS";
-                    else if (curStage == 7) bossName = "BARABBAS THE ZEALOT";
-                    else if (curStage == 8) bossName = "HIGH PRIEST CAIAPHAS";
+                    else if (curStage == 4) bossName = "DECURION";
+                    else if (curStage == 5) bossName = "INQUISITOR";
+                    else if (curStage == 6) bossName = "TENEBRIS";
+                    else if (curStage == 7) bossName = "BOSS BARABBAS";
+                    else if (curStage == 8) bossName = "CAIAPHAS";
                     else if (curStage == 9) bossName = "JUDAS ISCARIOT";
                     else if (curStage == 10) bossName = "PREFECT QUINTUS";
-                    else if (curStage == 11) bossName = "ADVOCATE TERTULLUS";
+                    else if (curStage == 11) bossName = "TERTULLUS";
                     else if (curStage == 12) bossName = "PONTIUS PILATE";
                     else if (curStage == 13) {
-                        if (m5BossStep == 0) bossName = "CHRISTUS TENEBRIS";
+                        if (m5BossStep == 0) bossName = "DARK CLONE";
                         else if (m5BossStep == 1) bossName = "THE DEVIL";
-                        else bossName = "PILATE (HALLUCINATION)";
+                        else bossName = "PONTIUS PILATE";
                     }
 
-                    DrawText(bossName, bx + 6, by + 2, 10, COLOR_GOLD_BRIGHT);
+                    int barW = 116;
+                    int barH = 8;
+                    int barX = VIRTUAL_WIDTH - barW - 6;
+                    int barY = 16;
 
-                    int maxBossPips = b->GetMaxHp();
-                    int curBossPips = b->GetHp();
-                    int barStartX = bx + bw - maxBossPips * 9 - 6;
+                    int bnw = MeasureText(bossName, 10);
+                    DrawText(bossName, VIRTUAL_WIDTH - bnw - 5, 5, 10, BLACK);
+                    DrawText(bossName, VIRTUAL_WIDTH - bnw - 6, 4, 10, WHITE);
 
-                    for (int p = 0; p < maxBossPips; ++p) {
-                        int px = barStartX + p * 9;
-                        int py = by + 2;
-                        if (p < curBossPips) {
-                            DrawRectangle(px, py, 7, 10, COLOR_ROMAN_CRIMSON);
-                            DrawRectangle(px, py, 7, 2, Color{ 255, 120, 130, 255 });
-                            DrawRectangleLines(px, py, 7, 10, Color{ 90, 15, 22, 255 });
-                        } else {
-                            DrawRectangle(px, py, 7, 10, Color{ 35, 28, 38, 255 });
-                            DrawRectangleLines(px, py, 7, 10, Color{ 70, 60, 75, 255 });
-                        }
+                    // White-bordered CPS-2 Fighting Game Health Gauge (Yellow over Crimson!)
+                    DrawRectangle(barX - 1, barY - 1, barW + 2, barH + 2, WHITE);
+                    DrawRectangle(barX, barY, barW, barH, Color{ 165, 18, 28, 255 });
+                    float hpRatio = std::clamp((float)b->GetHp() / (float)std::max(1, b->GetMaxHp()), 0.0f, 1.0f);
+                    int fillW = static_cast<int>(barW * hpRatio);
+                    if (fillW > 0) {
+                        DrawRectangleGradientV(barX, barY, fillW, barH, Color{ 255, 240, 65, 255 }, Color{ 235, 175, 20, 255 });
                     }
+                    DrawRectangleLines(barX - 2, barY - 2, barW + 4, barH + 4, BLACK);
                 }
+            }
+            if (!drewBossBar) {
+                const char* hiLabel = "HI";
+                const char* hiScore = "350140";
+                DrawText(hiLabel, 240, 5, 10, BLACK);
+                DrawText(hiLabel, 239, 4, 10, COLOR_CRIMSON_BRIGHT);
+                DrawText(hiScore, 260, 5, 10, BLACK);
+                DrawText(hiScore, 259, 4, 10, Color{ 255, 245, 180, 255 });
             }
 
             // 5b. Smooth Celestial Golden Bloom / Fade to Heaven

@@ -58,6 +58,24 @@ enum SoundEffect {
     SFX_VOICE_HOSANNA,
     SFX_VOICE_DEVIL_TAUNT,
     SFX_VOICE_FALSE_MERCY,
+    SFX_VOICE_MISSION_1,
+    SFX_VOICE_MISSION_2,
+    SFX_VOICE_MISSION_3,
+    SFX_VOICE_MISSION_4,
+    SFX_VOICE_MISSION_5,
+    SFX_VOICE_BOARD_01,
+    SFX_VOICE_BOARD_02,
+    SFX_VOICE_BOARD_03,
+    SFX_VOICE_BOARD_04,
+    SFX_VOICE_BOARD_05,
+    SFX_VOICE_BOARD_06,
+    SFX_VOICE_BOARD_07,
+    SFX_VOICE_BOARD_08,
+    SFX_VOICE_BOARD_09,
+    SFX_VOICE_BOARD_10,
+    SFX_VOICE_BOARD_11,
+    SFX_VOICE_BOARD_12,
+    SFX_VOICE_BOARD_13,
     SFX_FINISHER_SLAM,
     SFX_COUNT
 };
@@ -68,6 +86,8 @@ public:
     static void Close();
     static void Update(bool inBossArena, bool isGameOver, bool isVictory, int stageId = 1, bool isBonusStage = false);
     static void PlaySfx(SoundEffect sfx);
+    static void PlayMissionVoice(int missionNumber);
+    static void PlayBoardIntroVoice(int stageId);
     static void SetMusicEnabled(bool enabled);
     static bool IsMusicEnabled();
     static void StopAllMusic();

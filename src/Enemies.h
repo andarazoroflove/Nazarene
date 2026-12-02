@@ -311,6 +311,7 @@ public:
 
     int GetHp() const { return m_hp; }
     int GetMaxHp() const { return m_maxHp; }
+    void hurtTimerResetForTest() { m_hurtTimer = 0.0f; }
     bool IsFacingLeft() const { return m_facingLeft; }
     bool HasBossWalkedOff() const { return m_bossWalkedOff; }
     bool HasPhase1WalkedOff() const { return m_phase1WalkedOff; }

@@ -241,6 +241,29 @@ int main(int argc, char* argv[]) {
     int crtMode = 0; // 0 = Arcade CRT (Scanlines + Mask), 1 = Soft Scanlines, 2 = Sharp Pixels
     float crtNoticeTimer = 0.0f;
 
+    // Optional automated combat + audio verification mode (--verify-combat-audio)
+    if (argc > 1 && std::strcmp(argv[1], "--verify-combat-audio") == 0) {
+        Enemy guard(EnemyType::PATROL_GUARD, { 120.0f, GROUND_Y - 30.0f }, 80.0f, 180.0f);
+        bool gBlocked = guard.OnHit(1, false, true);
+        Enemy heavy(EnemyType::HEAVY_LEGIONARY, { 160.0f, GROUND_Y - 32.0f }, 120.0f, 200.0f);
+        heavy.OnHit(1, true, true);
+        heavy.hurtTimerResetForTest();
+        heavy.OnHit(1, true, true);
+        Enemy gateBoss(EnemyType::BOSS_GLADIATOR, { 400.0f, GROUND_Y - 48.0f }, 360.0f, 440.0f);
+        gateBoss.OnHit(1, true, true);
+        TraceLog(LOG_INFO, "SELFTEST: Guard blocked=%d hp=%d defeated=%d | Heavy hp=%d defeated=%d | GateBoss hp=%d walkOff=%d",
+            (int)gBlocked, guard.GetHp(), (int)guard.IsDefeated(),
+            heavy.GetHp(), (int)heavy.IsDefeated(),
+            gateBoss.GetHp(), (int)(gateBoss.GetBossWhipState() == BossWhipState::PHASE1_WALK_OFF));
+        int exitCode = (!gBlocked && guard.GetHp() == 0 && guard.IsDefeated() && heavy.GetHp() == 0 && heavy.IsDefeated() && gateBoss.GetHp() > 0) ? 0 : 1;
+        if (crtShader.id > 0) UnloadShader(crtShader);
+        UnloadRenderTexture(targetBuffer);
+        GraphicsManager::Close();
+        AudioManager::Close();
+        CloseWindow();
+        return exitCode;
+    }
+
     // Optional automated GPU screenshot verification mode (--dump-ultra-screens <dir>)
     if (argc > 2 && std::strcmp(argv[1], "--dump-ultra-screens") == 0) {
         const char* outDir = argv[2];
@@ -399,10 +422,8 @@ int main(int argc, char* argv[]) {
         // --- State Machine Updates ---
         switch (gameState) {
             case GameState::TITLE: {
-                if (!titleVoicePlayed) {
-                    titleVoicePlayed = true;
-                    AudioManager::PlaySfx(SFX_VOICE_TITLE_ULTRA);
-                }
+                // Splash screen keeps music only (no game-title announcer voiceover)
+                (void)titleVoicePlayed;
                 if (coinNoticeTimer > 0.0f) coinNoticeTimer -= dt;
 
                 // Secret Mission Select Trigger: Both Triggers on controller (or Q+E / [ ] / F1 on keyboard)
@@ -1088,7 +1109,7 @@ int main(int argc, char* argv[]) {
         bool bossWithering = (enemyManager.GetBoss() && enemyManager.GetBoss()->IsWithering());
         int curStage = GetCurrentStageId();
         if (!bossWithering && !ascensionStarted && gameState != GameState::SECRET_SELECT && gameState != GameState::MERCY_DIALOGUE && gameState != GameState::CRUCIFIXION_CUTSCENE && gameState != GameState::SKEE_BALL_HEAVEN) {
-            AudioManager::Update(inArena, gameState == GameState::GAMEOVER, gameState == GameState::VICTORY, curStage, gameState == GameState::BONUS_STAGE);
+            AudioManager::Update(inArena, gameState == GameState::GAMEOVER, gameState == GameState::VICTORY, curStage, gameState == GameState::BONUS_STAGE, gameState == GameState::TITLE);
         } else if (gameState == GameState::SECRET_SELECT || gameState == GameState::MERCY_DIALOGUE || gameState == GameState::CRUCIFIXION_CUTSCENE) {
             AudioManager::StopAllMusic();
         }

@@ -84,7 +84,7 @@ class AudioManager {
 public:
     static void Init();
     static void Close();
-    static void Update(bool inBossArena, bool isGameOver, bool isVictory, int stageId = 1, bool isBonusStage = false);
+    static void Update(bool inBossArena, bool isGameOver, bool isVictory, int stageId = 1, bool isBonusStage = false, bool isTitleScreen = false);
     static void PlaySfx(SoundEffect sfx);
     static void PlayMissionVoice(int missionNumber);
     static void PlayBoardIntroVoice(int stageId);
@@ -95,6 +95,7 @@ public:
 
 private:
     static Sound s_sounds[SFX_COUNT];
+    static Sound s_titleMusic;
     static Sound s_stageMusicM1;
     static Sound s_stageMusicM2;
     static Sound s_stageMusicM3;

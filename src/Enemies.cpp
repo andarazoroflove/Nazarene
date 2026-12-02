@@ -22,8 +22,8 @@ Enemy::Enemy(EnemyType type, Vector2 pos, float patrolMinX, float patrolMaxX)
 
     m_isShieldUp = true;
 
-    m_bossPhase = BossPhase::PHASE_1_GATE;
-    m_whipState = BossWhipState::PHASE1_STANDBY;
+    m_bossPhase = BossPhase::PHASE_2_ARENA;
+    m_whipState = BossWhipState::IDLE;
     m_whipTimer = 0.0f;
     m_witherTimer = 0.0f;
     m_whipHitbox = { 0, 0, 0, 0 };
@@ -302,7 +302,7 @@ bool Enemy::OnHit(int damage, bool hitFromBehind, bool isHighHit) {
     }
 
     // Phase 1 Gate approach protection: Boss cannot be killed outside the arena
-    if (m_bossPhase == BossPhase::PHASE_1_GATE) {
+    if (IsBoss() && m_bossPhase == BossPhase::PHASE_1_GATE) {
         AudioManager::PlaySfx(SFX_BOSS_HURT);
         m_hurtTimer = 0.28f;
         // Boss retreats to the arena immediately when struck at the gate!

@@ -1,10 +1,12 @@
 #include "Audio.h"
 #include "UltraPak.h"
+#include "UltraAudioSynth.h"
 #include <cmath>
 #include <cstdlib>
 #include <vector>
 
 Sound AudioManager::s_sounds[SFX_COUNT] = {};
+Sound AudioManager::s_titleMusic = {};
 Sound AudioManager::s_stageMusicM1 = {};
 Sound AudioManager::s_stageMusicM2 = {};
 Sound AudioManager::s_stageMusicM3 = {};
@@ -1739,13 +1741,13 @@ void AudioManager::Init() {
 
     InitAudioDevice();
 
-    // Generate QSound Stereo SFX waves
+    // 1. Synthesize Spruced-Up True-Stereo CPS-2 QSound Action SFX
     for (int i = 0; i < SFX_COUNT; ++i) {
-        Wave wave = GenerateSfxWave(static_cast<SoundEffect>(i));
-        s_sounds[i] = LoadQSoundStereoFromMonoWave(wave, false);
+        s_sounds[i] = UltraAudioSynth::BuildUltraActionSfx(static_cast<SoundEffect>(i));
+        SetSoundVolume(s_sounds[i], 0.84f);
     }
 
-    // Load Booming QSound Cathedral Godlike Announcer WAVs (overrides procedural placeholders when present!)
+    // 2. Load Booming QSound Cathedral Godlike Announcer WAVs from UltraPak
     struct VoiceEntry {
         SoundEffect id;
         const char* file;
@@ -1802,33 +1804,35 @@ void AudioManager::Init() {
         }
     }
 
-    // Generate QSound Stereo looping music waves
-    s_stageMusicM1    = LoadQSoundStereoFromMonoWave(GenerateStageMusicWave(), true);
-    s_stageMusicM2    = LoadQSoundStereoFromMonoWave(GenerateStage2MusicWave(), true);
-    s_stageMusicM3    = LoadQSoundStereoFromMonoWave(GenerateStage3MusicWave(), true);
-    s_stageMusicM4    = LoadQSoundStereoFromMonoWave(GenerateStage4MusicWave(), true);
-    s_stageMusicM5    = LoadQSoundStereoFromMonoWave(GenerateStage5MusicWave(), true);
-    s_skeeBallMusic   = LoadQSoundStereoFromMonoWave(GenerateSkeeBallMusicWave(), true);
-    s_bonusMusic      = LoadQSoundStereoFromMonoWave(GenerateBonusMusicWave(), true);
-    s_bossMusic       = LoadQSoundStereoFromMonoWave(GenerateBossMusicWave(), true);
-    s_evilCloneMusic  = LoadQSoundStereoFromMonoWave(GenerateEvilCloneMusicWave(), true);
-    s_judasBossMusic  = LoadQSoundStereoFromMonoWave(GenerateJudasBossMusicWave(), true);
-    s_pilateBossMusic = LoadQSoundStereoFromMonoWave(GeneratePilateBossMusicWave(), true);
-    s_continueMusic   = LoadQSoundStereoFromMonoWave(GenerateContinueMusicWave(), true);
+    // 3. Synthesize Full 8-Bar Multi-Channel Stereo CPS-2 QSound Soundtracks!
+    s_titleMusic      = UltraAudioSynth::BuildTitleOvertureMusic();
+    s_stageMusicM1    = UltraAudioSynth::BuildStage1Music();
+    s_stageMusicM2    = UltraAudioSynth::BuildStage2Music();
+    s_stageMusicM3    = UltraAudioSynth::BuildStage3Music();
+    s_stageMusicM4    = UltraAudioSynth::BuildStage4Music();
+    s_stageMusicM5    = UltraAudioSynth::BuildStage5Music();
+    s_skeeBallMusic   = UltraAudioSynth::BuildSkeeBallMusic();
+    s_bonusMusic      = UltraAudioSynth::BuildBonusMusic();
+    s_bossMusic       = UltraAudioSynth::BuildBossMusic();
+    s_evilCloneMusic  = UltraAudioSynth::BuildEvilCloneBossMusic();
+    s_judasBossMusic  = UltraAudioSynth::BuildJudasBossMusic();
+    s_pilateBossMusic = UltraAudioSynth::BuildPilateBossMusic();
+    s_continueMusic   = UltraAudioSynth::BuildContinueMusic();
 
-    // Set volumes
-    SetSoundVolume(s_stageMusicM1, 0.45f);
-    SetSoundVolume(s_stageMusicM2, 0.48f);
-    SetSoundVolume(s_stageMusicM3, 0.48f);
-    SetSoundVolume(s_stageMusicM4, 0.50f);
-    SetSoundVolume(s_stageMusicM5, 0.60f);
-    SetSoundVolume(s_skeeBallMusic, 0.55f);
-    SetSoundVolume(s_bonusMusic, 0.50f);
-    SetSoundVolume(s_bossMusic, 0.55f);
-    SetSoundVolume(s_evilCloneMusic, 0.58f);
-    SetSoundVolume(s_judasBossMusic, 0.58f);
-    SetSoundVolume(s_pilateBossMusic, 0.60f);
-    SetSoundVolume(s_continueMusic, 0.55f);
+    // Set rich CPS-2 stereo soundtrack mix volumes
+    SetSoundVolume(s_titleMusic,      0.62f);
+    SetSoundVolume(s_stageMusicM1,    0.62f);
+    SetSoundVolume(s_stageMusicM2,    0.62f);
+    SetSoundVolume(s_stageMusicM3,    0.64f);
+    SetSoundVolume(s_stageMusicM4,    0.64f);
+    SetSoundVolume(s_stageMusicM5,    0.68f);
+    SetSoundVolume(s_skeeBallMusic,   0.64f);
+    SetSoundVolume(s_bonusMusic,      0.64f);
+    SetSoundVolume(s_bossMusic,       0.66f);
+    SetSoundVolume(s_evilCloneMusic,  0.66f);
+    SetSoundVolume(s_judasBossMusic,  0.68f);
+    SetSoundVolume(s_pilateBossMusic, 0.68f);
+    SetSoundVolume(s_continueMusic,   0.62f);
 
     s_initialized = true;
     s_inBossArena = false;
@@ -1843,6 +1847,7 @@ void AudioManager::Close() {
         }
     }
 
+    if (s_titleMusic.frameCount > 0) UnloadSound(s_titleMusic);
     if (s_stageMusicM1.frameCount > 0) UnloadSound(s_stageMusicM1);
     if (s_stageMusicM2.frameCount > 0) UnloadSound(s_stageMusicM2);
     if (s_stageMusicM3.frameCount > 0) UnloadSound(s_stageMusicM3);
@@ -1899,6 +1904,7 @@ bool AudioManager::IsMusicEnabled() {
 
 void AudioManager::StopAllMusic() {
     if (!s_initialized) return;
+    if (IsSoundPlaying(s_titleMusic)) StopSound(s_titleMusic);
     if (IsSoundPlaying(s_stageMusicM1)) StopSound(s_stageMusicM1);
     if (IsSoundPlaying(s_stageMusicM2)) StopSound(s_stageMusicM2);
     if (IsSoundPlaying(s_stageMusicM3)) StopSound(s_stageMusicM3);
@@ -1921,12 +1927,36 @@ void AudioManager::PlaySkeeBallMusic() {
     }
 }
 
-void AudioManager::Update(bool inBossArena, bool isGameOver, bool isVictory, int stageId, bool isBonusStage) {
+void AudioManager::Update(bool inBossArena, bool isGameOver, bool isVictory, int stageId, bool isBonusStage, bool isTitleScreen) {
     if (!s_initialized || !s_musicEnabled) return;
 
     if (isVictory) {
         StopAllMusic();
         return;
+    }
+
+    if (isTitleScreen) {
+        if (IsSoundPlaying(s_stageMusicM1)) StopSound(s_stageMusicM1);
+        if (IsSoundPlaying(s_stageMusicM2)) StopSound(s_stageMusicM2);
+        if (IsSoundPlaying(s_stageMusicM3)) StopSound(s_stageMusicM3);
+        if (IsSoundPlaying(s_stageMusicM4)) StopSound(s_stageMusicM4);
+        if (IsSoundPlaying(s_stageMusicM5)) StopSound(s_stageMusicM5);
+        if (IsSoundPlaying(s_skeeBallMusic)) StopSound(s_skeeBallMusic);
+        if (IsSoundPlaying(s_bonusMusic)) StopSound(s_bonusMusic);
+        if (IsSoundPlaying(s_bossMusic)) StopSound(s_bossMusic);
+        if (IsSoundPlaying(s_evilCloneMusic)) StopSound(s_evilCloneMusic);
+        if (IsSoundPlaying(s_judasBossMusic)) StopSound(s_judasBossMusic);
+        if (IsSoundPlaying(s_pilateBossMusic)) StopSound(s_pilateBossMusic);
+        if (IsSoundPlaying(s_continueMusic)) StopSound(s_continueMusic);
+
+        if (!IsSoundPlaying(s_titleMusic)) {
+            PlaySound(s_titleMusic);
+        }
+        return;
+    }
+
+    if (IsSoundPlaying(s_titleMusic)) {
+        StopSound(s_titleMusic);
     }
 
     if (isGameOver) {

@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include "rlgl.h"
 #include "Constants.h"
 #include "Input.h"
 #include "Audio.h"
@@ -52,7 +53,7 @@ int main(int argc, char* argv[]) {
 
     // 1. Initialize Raylib Window
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
-    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "The Nazarene: Way of the Cross");
+    InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "The Nazarene: Way of the Cross ULTRA");
     SetExitKey(KEY_NULL);
 #ifndef __linux__
     SetWindowMinSize(VIRTUAL_WIDTH * 2, VIRTUAL_HEIGHT * 2);
@@ -84,9 +85,9 @@ int main(int argc, char* argv[]) {
     AudioManager::Init();
     GraphicsManager::Init();
 
-    // 3. Create Off-screen 320x224 Render Texture (Integer / Aspect Ratio Scaling)
-    RenderTexture2D targetBuffer = LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-    SetTextureFilter(targetBuffer.texture, TEXTURE_FILTER_POINT);
+    // 3. Create Off-screen CPS-2 ULTRA Supersampled Render Texture (1600x1120 Desktop / 640x448 ARM64)
+    RenderTexture2D targetBuffer = LoadRenderTexture(ULTRA_INTERNAL_WIDTH, ULTRA_INTERNAL_HEIGHT);
+    SetTextureFilter(targetBuffer.texture, TEXTURE_FILTER_BILINEAR);
 
     // 3b. Load Hardware Arcade CRT Shader (Executive Order 16-bit arcade standard)
     Shader crtShader = LoadShaderFromMemory(nullptr, CRT_FRAGMENT_SHADER);
@@ -96,9 +97,9 @@ int main(int argc, char* argv[]) {
     int timeLoc = (crtShader.id > 0) ? GetShaderLocation(crtShader, "time") : -1;
     int resLoc = (crtShader.id > 0) ? GetShaderLocation(crtShader, "resolution") : -1;
 
-    float scanlineVal = 0.32f;
-    float curvatureVal = 0.012f;
-    float bloomVal = 0.16f;
+    float scanlineVal = 0.15f;
+    float curvatureVal = 0.008f;
+    float bloomVal = 0.09f;
     if (crtShader.id > 0) {
         if (scanlineLoc >= 0) SetShaderValue(crtShader, scanlineLoc, &scanlineVal, SHADER_UNIFORM_FLOAT);
         if (curvatureLoc >= 0) SetShaderValue(crtShader, curvatureLoc, &curvatureVal, SHADER_UNIFORM_FLOAT);
@@ -137,6 +138,12 @@ int main(int argc, char* argv[]) {
     bool arenaSetupDone = false;
     bool finishHimTriggered = false;
     float finishHimBannerTimer = 0.0f;
+    bool finisherTriggered = false;
+    float finisherTimer = 0.0f;
+    Vector2 finisherBossPos = { 160.0f, 140.0f };
+    float cameraShakeTimer = 0.0f;
+    float cameraShakeMagnitude = 0.0f;
+    bool titleVoicePlayed = false;
     float cloudCoverage = 0.0f;
     float lightningTimer = 3.5f;
     float lightningFlashTimer = 0.0f;
@@ -175,6 +182,7 @@ int main(int argc, char* argv[]) {
         missionNumber = mNum;
         currentArea = aNum;
         int stageId = GetCurrentStageId();
+        GraphicsManager::EnsureUltraStageBackgroundLoaded(stageId);
         level.Reset(stageId);
         player.Reset(mNum == 1 && aNum == 1);
         enemyManager.Reset(stageId);
@@ -187,6 +195,10 @@ int main(int argc, char* argv[]) {
         arenaSetupDone = false;
         finishHimTriggered = false;
         finishHimBannerTimer = 0.0f;
+        finisherTriggered = false;
+        finisherTimer = 0.0f;
+        cameraShakeTimer = 0.0f;
+        cameraShakeMagnitude = 0.0f;
         cloudCoverage = (stageId == 13) ? 1.0f : 0.0f;
         lightningTimer = (stageId == 13) ? 2.2f : 3.5f;
         lightningFlashTimer = 0.0f;
@@ -246,10 +258,25 @@ int main(int argc, char* argv[]) {
             AudioManager::PlaySfx(SFX_COIN_INSERT);
         }
         if (crtNoticeTimer > 0.0f) crtNoticeTimer -= dt;
+        if (cameraShakeTimer > 0.0f) {
+            cameraShakeTimer -= dt;
+            if (cameraShakeTimer < 0.0f) cameraShakeTimer = 0.0f;
+        }
+        if (finisherTimer > 0.0f) {
+            finisherTimer -= dt;
+            if (finisherTimer < 0.0f) finisherTimer = 0.0f;
+        }
+        if (gameState != GameState::TITLE) {
+            titleVoicePlayed = false;
+        }
 
         // --- State Machine Updates ---
         switch (gameState) {
             case GameState::TITLE: {
+                if (!titleVoicePlayed) {
+                    titleVoicePlayed = true;
+                    AudioManager::PlaySfx(SFX_VOICE_TITLE_ULTRA);
+                }
                 if (coinNoticeTimer > 0.0f) coinNoticeTimer -= dt;
 
                 // Secret Mission Select Trigger: Both Triggers on controller (or Q+E / [ ] / F1 on keyboard)
@@ -378,6 +405,7 @@ int main(int argc, char* argv[]) {
                             StartMission(missionNumber, currentArea);
                             gameState = GameState::GAMEPLAY;
                             AudioManager::PlaySfx(SFX_VICTORY);
+                            AudioManager::PlaySfx(SFX_VOICE_GO_FORTH);
                         }
                     }
                 }
@@ -400,6 +428,7 @@ int main(int argc, char* argv[]) {
                     StartMission(missionNumber, currentArea);
                     gameState = GameState::GAMEPLAY;
                     AudioManager::PlaySfx(SFX_VICTORY);
+                    AudioManager::PlaySfx(SFX_VOICE_GO_FORTH);
                 }
                 break;
             }
@@ -437,6 +466,8 @@ int main(int argc, char* argv[]) {
                 enemyManager.Update(dt, player.GetPosition(), level, screenFrozen, wrathWipe);
                 if (wrathWipe) {
                     player.ClearWrathBoardClearTrigger();
+                    cameraShakeTimer = 0.55f;
+                    cameraShakeMagnitude = 3.6f;
                 }
 
                 // Check Combat Interactions
@@ -491,6 +522,13 @@ int main(int argc, char* argv[]) {
                 if (currentStage == 13) {
                     if (m5BossStep == 0) {
                         if (boss && boss->GetType() == EnemyType::BOSS_MISSION5_CLONE_GREEN && (boss->IsDefeated() || boss->IsWitheredDead())) {
+                            finisherBossPos = boss->GetPosition();
+                            finisherTimer = 1.65f;
+                            player.AddScore(10000);
+                            AudioManager::PlaySfx(SFX_FINISHER_SLAM);
+                            cameraShakeTimer = 0.50f;
+                            cameraShakeMagnitude = 3.8f;
+
                             m5BossStep = 1;
                             enemyManager.ClearAllEnemies();
                             enemyManager.SpawnBossDirect(EnemyType::BOSS_DEVIL, Vector2{ 380.0f, GROUND_Y - 36.0f }, 40.0f, 440.0f);
@@ -501,11 +539,15 @@ int main(int argc, char* argv[]) {
                             }
                             finishHimTriggered = false;
                             finishHimBannerTimer = 0.0f;
+                            finisherTriggered = false;
                             AudioManager::PlaySfx(SFX_DEVIL_LAUGH);
+                            AudioManager::PlaySfx(SFX_VOICE_DEVIL_TAUNT);
                             AudioManager::PlaySfx(SFX_THUNDER);
                         }
                     } else if (m5BossStep == 1) {
                         if (boss && boss->GetType() == EnemyType::BOSS_DEVIL && boss->IsDefeated()) {
+                            player.AddScore(10000);
+                            AudioManager::PlaySfx(SFX_FINISHER_SLAM);
                             m5BossStep = 2;
                             enemyManager.ClearAllEnemies();
                             gameState = GameState::MERCY_DIALOGUE;
@@ -516,9 +558,11 @@ int main(int argc, char* argv[]) {
                             rainbowAlpha = 0.0f;
                             finishHimTriggered = false;
                             finishHimBannerTimer = 0.0f;
+                            finisherTriggered = false;
                             AudioManager::StopAllMusic();
                             AudioManager::PlaySfx(SFX_RAINBOW_CHIME);
                             AudioManager::PlaySfx(SFX_ANGEL_CHOIR);
+                            AudioManager::PlaySfx(SFX_VOICE_FALSE_MERCY);
                         }
                     } else if (m5BossStep == 3) {
                         m5HallucinationTimer -= dt;
@@ -529,12 +573,34 @@ int main(int argc, char* argv[]) {
                     }
                 }
 
-                // Check "FINISH HIM" trigger: when Boss is down to 1 HP pip ("one square")
+                // Check "SMITE HIM!!" trigger: when Boss is down to 1 HP pip ("one square")
                 if (boss && boss->GetHp() == 1 && !finishHimTriggered) {
                     finishHimTriggered = true;
                     finishHimBannerTimer = 3.5f;
+                    cameraShakeTimer = 0.30f;
+                    cameraShakeMagnitude = 2.5f;
                     AudioManager::PlaySfx(SFX_FINISH_HIM);
+                    AudioManager::PlaySfx(SFX_VOICE_SMITE_HIM);
                     AudioManager::PlaySfx(SFX_THUNDER);
+                }
+
+                // Trigger CPS-2 Tongue-in-Cheek Divine Judgment Finisher when Boss enters Withering!
+                if (boss && boss->IsWithering() && !finisherTriggered) {
+                    finisherTriggered = true;
+                    finisherTimer = 2.20f;
+                    finisherBossPos = boss->GetPosition();
+                    player.AddScore(currentStage == 13 ? 25000 : 10000);
+                    cameraShakeTimer = 0.70f;
+                    cameraShakeMagnitude = 4.2f;
+                    AudioManager::PlaySfx(SFX_FINISHER_SLAM);
+
+                    if (currentStage == 2 || currentStage == 7) {
+                        AudioManager::PlaySfx(SFX_VOICE_TABLES_TURNED);
+                    } else if (currentStage == 6 || currentStage == 8 || currentStage == 11 || currentStage == 12 || currentStage == 13) {
+                        AudioManager::PlaySfx(SFX_VOICE_DIVINE_JUDGMENT);
+                    } else {
+                        AudioManager::PlaySfx(SFX_VOICE_SINS_FORGIVEN);
+                    }
                 }
 
                 // Update storm clouds and lightning
@@ -718,6 +784,7 @@ int main(int argc, char* argv[]) {
                     if (gameOverTimer >= 1.5f) {
                         gameState = GameState::GAMEOVER;
                         continueCountdown = 9.9f;
+                        AudioManager::PlaySfx(SFX_VOICE_RESURRECT);
                     }
                 }
                 break;
@@ -849,6 +916,7 @@ int main(int argc, char* argv[]) {
                 if (m5CrucifixionTimer >= 6.5f || (m5CrucifixionTimer >= 2.0f && (input.startPressed || input.attackPressed || input.jumpPressed))) {
                     gameState = GameState::GAMEOVER;
                     continueCountdown = 9.9f;
+                    AudioManager::PlaySfx(SFX_VOICE_RESURRECT);
                 }
                 break;
             }
@@ -866,6 +934,11 @@ int main(int argc, char* argv[]) {
                     AudioManager::PlaySfx(SFX_SKEE_BALL_ROLL);
                     AudioManager::PlaySfx(SFX_SKEE_BALL_SCORE);
                     AudioManager::PlaySfx(SFX_CROWD_CHEER);
+                    if (m5SkeeBallRolls % 2 == 1) {
+                        AudioManager::PlaySfx(SFX_VOICE_HOLY_ROLLER);
+                    } else {
+                        AudioManager::PlaySfx(SFX_VOICE_HOSANNA);
+                    }
                 }
 
                 if (m5SkeeBallTimer >= 12.0f || (m5SkeeBallTimer >= 3.0f && (input.startPressed || input.attackPressed || input.jumpPressed))) {
@@ -890,9 +963,11 @@ int main(int argc, char* argv[]) {
             AudioManager::StopAllMusic();
         }
 
-        // --- Render to 320x224 Off-Screen Target Texture ---
+        // --- Render to CPS-2 ULTRA Supersampled Off-Screen Target Texture ---
         BeginTextureMode(targetBuffer);
         ClearBackground(BLACK);
+        rlPushMatrix();
+        rlScalef((float)ULTRA_RENDER_SCALE, (float)ULTRA_RENDER_SCALE, 1.0f);
 
         if (gameState == GameState::TITLE) {
             // Draw Title Splash Screen (1024x571 scaled cleanly to 320x224)
@@ -1027,12 +1102,22 @@ int main(int argc, char* argv[]) {
                 GraphicsManager::DrawRainbow(rainbowAlpha, static_cast<float>(GetTime()));
             }
 
-            // 2. World Space Layer (Level, Enemies, Player)
-            BeginMode2D(camera);
+            // 2. World Space Layer (Level, Enemies, Player) - Matrix-preserved for 5x CPS-2 supersampling + shake!
+            float shakeX = 0.0f;
+            float shakeY = 0.0f;
+            if (cameraShakeTimer > 0.0f) {
+                shakeX = sinf(static_cast<float>(GetTime()) * 68.0f) * cameraShakeMagnitude * (cameraShakeTimer / 0.7f);
+                shakeY = cosf(static_cast<float>(GetTime()) * 83.0f) * cameraShakeMagnitude * 0.65f * (cameraShakeTimer / 0.7f);
+            }
+            rlPushMatrix();
+            rlTranslatef(-camera.target.x + shakeX, shakeY, 0.0f);
             level.Draw(camera.target.x);
             enemyManager.Draw();
             player.Draw();
-            EndMode2D();
+            rlPopMatrix();
+
+            // 2b. Layer 4 Fast-Passing Foreground Parallax Accents (1.24x depth!)
+            GraphicsManager::DrawForegroundParallaxAccents(camera.target.x, static_cast<float>(GetTime()), curStage);
 
             // Stage 13 Atmospheric Rain
             if (curStage == 13 && m5BossStep != 2) {
@@ -1052,6 +1137,21 @@ int main(int argc, char* argv[]) {
                 float sx = player.GetPosition().x - camera.target.x + 14.0f;
                 float sy = player.GetPosition().y;
                 Mission5Graphics::DrawAscendingAngels(Vector2{ sx, sy }, ascensionSequenceTimer);
+            }
+
+            // 2c. CPS-2 Hyper Combo Cut-In & Charging Lion of Judah during Divine Wrath!
+            if (player.IsWrathActive()) {
+                GraphicsManager::DrawDivineWrathHyperCutIn(player.GetWrathRemainingTimer());
+            }
+
+            // 2d. CPS-2 Tongue-in-Cheek Divine Judgment Boss Finisher!
+            if (finisherTimer > 0.0f) {
+                GraphicsManager::DrawDivineJudgmentFinisher(
+                    finisherBossPos.x - camera.target.x + 16.0f,
+                    finisherBossPos.y + 20.0f,
+                    curStage,
+                    finisherTimer
+                );
             }
 
             // 3. Divine Wrath Screen Flash Overlay
@@ -1301,6 +1401,7 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        rlPopMatrix();
         EndTextureMode();
 
         // --- Render Scaled Buffer to Main Window with Aspect Ratio Preservation ---
@@ -1337,9 +1438,9 @@ int main(int argc, char* argv[]) {
         if (crtMode == 0 && crtShader.id > 0) {
             float curTime = static_cast<float>(GetTime());
             Vector2 resVec = { (float)scaledW, (float)scaledH };
-            float sIntensity = 0.32f;
-            float cCurv = 0.012f;
-            float bBloom = 0.16f;
+            float sIntensity = 0.15f;
+            float cCurv = 0.008f;
+            float bBloom = 0.09f;
             if (scanlineLoc >= 0) SetShaderValue(crtShader, scanlineLoc, &sIntensity, SHADER_UNIFORM_FLOAT);
             if (curvatureLoc >= 0) SetShaderValue(crtShader, curvatureLoc, &cCurv, SHADER_UNIFORM_FLOAT);
             if (bloomLoc >= 0) SetShaderValue(crtShader, bloomLoc, &bBloom, SHADER_UNIFORM_FLOAT);
@@ -1352,9 +1453,9 @@ int main(int argc, char* argv[]) {
         } else if (crtMode == 1 && crtShader.id > 0) {
             float curTime = static_cast<float>(GetTime());
             Vector2 resVec = { (float)scaledW, (float)scaledH };
-            float sIntensity = 0.18f;
+            float sIntensity = 0.08f;
             float cCurv = 0.0f; // flat screen
-            float bBloom = 0.08f;
+            float bBloom = 0.05f;
             if (scanlineLoc >= 0) SetShaderValue(crtShader, scanlineLoc, &sIntensity, SHADER_UNIFORM_FLOAT);
             if (curvatureLoc >= 0) SetShaderValue(crtShader, curvatureLoc, &cCurv, SHADER_UNIFORM_FLOAT);
             if (bloomLoc >= 0) SetShaderValue(crtShader, bloomLoc, &bBloom, SHADER_UNIFORM_FLOAT);

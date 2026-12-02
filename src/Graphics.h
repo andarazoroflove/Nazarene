@@ -447,7 +447,14 @@ public:
     static void DrawStormClouds(float cloudCoverage, float time, bool lightningFlash);
     static void DrawDivineAscensionBeam(float jesusX, float beamIntensity, float cloudsPartAmount, float time);
     static void DrawFinishHimBanner(float time, float alpha);
+    static void DrawDivineJudgmentFinisher(float bossScreenX, float bossScreenY, int stageId, float timer);
+    static void DrawDivineWrathHyperCutIn(float timer);
+    static void DrawForegroundParallaxAccents(float cameraX, float time, int stageId);
     static void DrawRainbow(float alpha, float time);
+    static Texture2D GetHeavenSkeeBallBg() { return s_ultraHeavenSkeeBallBg; }
+    static Texture2D GetVfxSparkTexture() { return s_ultraVfxSpark; }
+    static Texture2D GetVfxFlameTexture() { return s_ultraVfxFlame; }
+    static void EnsureUltraStageBackgroundLoaded(int stageId);
 
     // External asset hook
     static bool TryLoadExternalSpritesheet(const char* filepath);
@@ -509,6 +516,15 @@ private:
     static Texture2D s_texMissionMap;
 
     static Texture2D s_texTitleSplash;
+
+    // ULTRA Edition Long-Loop Stage Panoramas, Portrait & Finisher Props
+    static Texture2D s_ultraStageBg[14]; // 1..13
+    static Texture2D s_ultraBonusBg;
+    static Texture2D s_ultraHeavenSkeeBallBg;
+    static Texture2D s_ultraPortraitJesus;
+    static Texture2D s_ultraPropScales;
+    static Texture2D s_ultraVfxSpark;
+    static Texture2D s_ultraVfxFlame;
     static bool s_initialized;
     static bool s_hasExternalTextures;
 
@@ -517,6 +533,7 @@ private:
 
     static void InitSpriteBaseSizes();
     static void LoadExternal16BitSprites();
+    static void LoadUltraTilesAndBackgrounds();
     static void GenerateAllProceduralSprites();
     static void GenerateAllProceduralTiles();
     static void GenerateParallaxBackgrounds();

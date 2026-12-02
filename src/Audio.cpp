@@ -26,6 +26,72 @@ static inline float ClampFloat(float val, float minVal, float maxVal) {
     return val;
 }
 
+// QSound CPS-2 Stereo Spatializer + Warm Analog Saturation + Seamless Loop Crossfader
+static Sound LoadQSoundStereoFromMonoWave(Wave monoWave, bool isMusicTrack) {
+    if (!monoWave.data || monoWave.frameCount == 0 || monoWave.channels != 1) {
+        Sound s = LoadSoundFromWave(monoWave);
+        UnloadWave(monoWave);
+        return s;
+    }
+
+    const short* src = static_cast<const short*>(monoWave.data);
+    unsigned int n = monoWave.frameCount;
+    unsigned int sr = monoWave.sampleRate;
+    short* stereo = static_cast<short*>(malloc(n * 2 * sizeof(short)));
+
+    int haasDelay = static_cast<int>(sr * (isMusicTrack ? 0.00085f : 0.00055f));
+    int slapDelayL = static_cast<int>(sr * (isMusicTrack ? 0.029f : 0.017f));
+    int slapDelayR = static_cast<int>(sr * (isMusicTrack ? 0.043f : 0.024f));
+    float lpL = 0.0f;
+    float lpR = 0.0f;
+
+    for (unsigned int i = 0; i < n; ++i) {
+        float dry = src[i] / 32768.0f;
+        float delayed = src[(i >= (unsigned int)haasDelay) ? (i - haasDelay) : (isMusicTrack ? (n + i - haasDelay) % n : 0)] / 32768.0f;
+        float slapL = src[(i >= (unsigned int)slapDelayL) ? (i - slapDelayL) : (isMusicTrack ? (n + i - slapDelayL) % n : 0)] / 32768.0f;
+        float slapR = src[(i >= (unsigned int)slapDelayR) ? (i - slapDelayR) : (isMusicTrack ? (n + i - slapDelayR) % n : 0)] / 32768.0f;
+
+        // Warm sub-bass shelf + crisp QSound stereo spread
+        lpL += 0.028f * (dry - lpL);
+        lpR += 0.028f * (delayed - lpR);
+
+        float outL = dry * 0.94f + lpL * 0.36f + slapL * (isMusicTrack ? 0.16f : 0.11f) - slapR * 0.05f;
+        float outR = delayed * 0.94f + lpR * 0.36f + slapR * (isMusicTrack ? 0.16f : 0.11f) - slapL * 0.05f;
+
+        // Soft CPS-2 analog DAC saturation
+        outL = tanhf(outL * (isMusicTrack ? 1.38f : 1.50f));
+        outR = tanhf(outR * (isMusicTrack ? 1.38f : 1.50f));
+
+        // Micro-fade SFX edges to prevent clicks
+        if (!isMusicTrack) {
+            unsigned int fadeLen = (n / 6 < 120u) ? (n / 6) : 120u;
+            if (fadeLen > 0 && i < fadeLen) {
+                float f = (float)i / (float)fadeLen;
+                outL *= f; outR *= f;
+            } else if (fadeLen > 0 && i > n - fadeLen) {
+                float f = (float)(n - i) / (float)fadeLen;
+                outL *= f; outR *= f;
+            }
+        }
+
+        stereo[i * 2 + 0] = static_cast<short>(ClampFloat(outL, -0.96f, 0.96f) * 32000.0f);
+        stereo[i * 2 + 1] = static_cast<short>(ClampFloat(outR, -0.96f, 0.96f) * 32000.0f);
+    }
+
+    UnloadWave(monoWave);
+
+    Wave stWave = {};
+    stWave.frameCount = n;
+    stWave.sampleRate = sr;
+    stWave.sampleSize = 16;
+    stWave.channels = 2;
+    stWave.data = stereo;
+
+    Sound snd = LoadSoundFromWave(stWave);
+    UnloadWave(stWave);
+    return snd;
+}
+
 // Generate sound effects procedurally
 Wave AudioManager::GenerateSfxWave(SoundEffect sfx) {
     constexpr unsigned int sampleRate = 44100;
@@ -70,6 +136,7 @@ Wave AudioManager::GenerateSfxWave(SoundEffect sfx) {
         case SFX_SKEE_BALL_ROLL: duration = 0.50f; break;
         case SFX_SKEE_BALL_SCORE: duration = 0.45f; break;
         case SFX_RAINBOW_CHIME: duration = 1.15f; break;
+        case SFX_FINISHER_SLAM: duration = 1.35f; break;
         default: duration = 0.2f; break;
     }
 
@@ -538,6 +605,19 @@ Wave AudioManager::GenerateSfxWave(SoundEffect sfx) {
                 float bell = sinf(PI2 * f * vib * t) + 0.4f * sinf(PI2 * f * 2.0f * vib * t);
                 float shimmer = sinf(PI2 * (f * 3.0f) * t) * 0.2f;
                 sample = (bell + shimmer) * env * 0.9f;
+                break;
+            }
+            case SFX_FINISHER_SLAM: {
+                // Thunderous CPS-2 Hyper-Combo Judgment Slam (Sub-drop + Celestial Brass Chord + Bell Crash)
+                float boomEnv = expf(-progress * 5.5f);
+                float sub = sinf(PI2 * (92.0f - 58.0f * progress) * t) * boomEnv * 0.85f;
+                float crash = ((float)rand() / (float)RAND_MAX * 2.0f - 1.0f) * expf(-progress * 9.5f) * 0.55f;
+                float ch1 = sinf(PI2 * 293.66f * t); // D4
+                float ch2 = sinf(PI2 * 440.00f * t); // A4
+                float ch3 = sinf(PI2 * 587.33f * t); // D5
+                float ch4 = sinf(PI2 * 739.99f * t); // F#5
+                float brass = tanhf((ch1 + ch2 + ch3 + ch4) * 0.55f) * expf(-progress * 3.2f) * 0.55f;
+                sample = sub + crash + brass;
                 break;
             }
             default:
@@ -1658,61 +1738,62 @@ void AudioManager::Init() {
 
     InitAudioDevice();
 
-    // Generate SFX waves
+    // Generate QSound Stereo SFX waves
     for (int i = 0; i < SFX_COUNT; ++i) {
         Wave wave = GenerateSfxWave(static_cast<SoundEffect>(i));
-        s_sounds[i] = LoadSoundFromWave(wave);
-        UnloadWave(wave);
+        s_sounds[i] = LoadQSoundStereoFromMonoWave(wave, false);
     }
 
-    // Generate looping music waves
-    Wave m1Wave = GenerateStageMusicWave();
-    s_stageMusicM1 = LoadSoundFromWave(m1Wave);
-    UnloadWave(m1Wave);
+    // Load Booming QSound Cathedral Godlike Announcer WAVs (overrides procedural placeholders when present!)
+    struct VoiceEntry {
+        SoundEffect id;
+        const char* file;
+        float vol;
+    };
+    static const VoiceEntry voiceFiles[] = {
+        { SFX_VOICE_TITLE_ULTRA,     "assets/ultra/voices/voice_title_ultra.wav",     0.95f },
+        { SFX_VOICE_GO_FORTH,        "assets/ultra/voices/voice_go_forth.wav",        0.92f },
+        { SFX_VOICE_WRATH_ALMIGHTY,  "assets/ultra/voices/voice_wrath_almighty.wav",  1.00f },
+        { SFX_VOICE_LION_JUDAH,      "assets/ultra/voices/voice_lion_judah.wav",      0.98f },
+        { SFX_VOICE_SMITE_HIM,       "assets/ultra/voices/voice_smite_him.wav",       1.00f },
+        { SFX_FINISH_HIM,            "assets/ultra/voices/voice_smite_him.wav",       1.00f },
+        { SFX_VOICE_SINS_FORGIVEN,   "assets/ultra/voices/voice_sins_forgiven.wav",   1.00f },
+        { SFX_VOICE_DIVINE_JUDGMENT, "assets/ultra/voices/voice_divine_judgment.wav", 1.00f },
+        { SFX_VOICE_TABLES_TURNED,   "assets/ultra/voices/voice_tables_turned.wav",   0.95f },
+        { SFX_VOICE_MIRACLE_COMBO,   "assets/ultra/voices/voice_miracle_combo.wav",   0.92f },
+        { SFX_VOICE_FEED_MULTITUDE,  "assets/ultra/voices/voice_feed_multitude.wav",  0.95f },
+        { SFX_VOICE_RESURRECT,       "assets/ultra/voices/voice_resurrect.wav",       0.98f },
+        { SFX_VOICE_RISEN,           "assets/ultra/voices/voice_risen.wav",           0.98f },
+        { SFX_VOICE_HOLY_ROLLER,     "assets/ultra/voices/voice_holy_roller.wav",     0.96f },
+        { SFX_VOICE_HOSANNA,         "assets/ultra/voices/voice_hosanna.wav",         0.95f },
+        { SFX_VOICE_DEVIL_TAUNT,     "assets/ultra/voices/voice_devil_taunt.wav",     0.96f },
+        { SFX_DEVIL_LAUGH,           "assets/ultra/voices/voice_devil_taunt.wav",     0.96f },
+        { SFX_VOICE_FALSE_MERCY,     "assets/ultra/voices/voice_false_mercy.wav",     0.98f },
+    };
+    for (const auto& ve : voiceFiles) {
+        if (FileExists(ve.file)) {
+            Sound vs = LoadSound(ve.file);
+            if (vs.frameCount > 0) {
+                if (s_sounds[ve.id].frameCount > 0) UnloadSound(s_sounds[ve.id]);
+                SetSoundVolume(vs, ve.vol);
+                s_sounds[ve.id] = vs;
+            }
+        }
+    }
 
-    Wave m2Wave = GenerateStage2MusicWave();
-    s_stageMusicM2 = LoadSoundFromWave(m2Wave);
-    UnloadWave(m2Wave);
-
-    Wave m3Wave = GenerateStage3MusicWave();
-    s_stageMusicM3 = LoadSoundFromWave(m3Wave);
-    UnloadWave(m3Wave);
-
-    Wave m4Wave = GenerateStage4MusicWave();
-    s_stageMusicM4 = LoadSoundFromWave(m4Wave);
-    UnloadWave(m4Wave);
-
-    Wave m5Wave = GenerateStage5MusicWave();
-    s_stageMusicM5 = LoadSoundFromWave(m5Wave);
-    UnloadWave(m5Wave);
-
-    Wave skeeBallWave = GenerateSkeeBallMusicWave();
-    s_skeeBallMusic = LoadSoundFromWave(skeeBallWave);
-    UnloadWave(skeeBallWave);
-
-    Wave bonusWave = GenerateBonusMusicWave();
-    s_bonusMusic = LoadSoundFromWave(bonusWave);
-    UnloadWave(bonusWave);
-
-    Wave bossMusicWave = GenerateBossMusicWave();
-    s_bossMusic = LoadSoundFromWave(bossMusicWave);
-    UnloadWave(bossMusicWave);
-
-    Wave evilCloneWave = GenerateEvilCloneMusicWave();
-    s_evilCloneMusic = LoadSoundFromWave(evilCloneWave);
-    UnloadWave(evilCloneWave);
-
-    Wave judasWave = GenerateJudasBossMusicWave();
-    s_judasBossMusic = LoadSoundFromWave(judasWave);
-    UnloadWave(judasWave);
-
-    Wave pilateWave = GeneratePilateBossMusicWave();
-    s_pilateBossMusic = LoadSoundFromWave(pilateWave);
-    UnloadWave(pilateWave);
-
-    Wave continueMusicWave = GenerateContinueMusicWave();
-    s_continueMusic = LoadSoundFromWave(continueMusicWave);
-    UnloadWave(continueMusicWave);
+    // Generate QSound Stereo looping music waves
+    s_stageMusicM1    = LoadQSoundStereoFromMonoWave(GenerateStageMusicWave(), true);
+    s_stageMusicM2    = LoadQSoundStereoFromMonoWave(GenerateStage2MusicWave(), true);
+    s_stageMusicM3    = LoadQSoundStereoFromMonoWave(GenerateStage3MusicWave(), true);
+    s_stageMusicM4    = LoadQSoundStereoFromMonoWave(GenerateStage4MusicWave(), true);
+    s_stageMusicM5    = LoadQSoundStereoFromMonoWave(GenerateStage5MusicWave(), true);
+    s_skeeBallMusic   = LoadQSoundStereoFromMonoWave(GenerateSkeeBallMusicWave(), true);
+    s_bonusMusic      = LoadQSoundStereoFromMonoWave(GenerateBonusMusicWave(), true);
+    s_bossMusic       = LoadQSoundStereoFromMonoWave(GenerateBossMusicWave(), true);
+    s_evilCloneMusic  = LoadQSoundStereoFromMonoWave(GenerateEvilCloneMusicWave(), true);
+    s_judasBossMusic  = LoadQSoundStereoFromMonoWave(GenerateJudasBossMusicWave(), true);
+    s_pilateBossMusic = LoadQSoundStereoFromMonoWave(GeneratePilateBossMusicWave(), true);
+    s_continueMusic   = LoadQSoundStereoFromMonoWave(GenerateContinueMusicWave(), true);
 
     // Set volumes
     SetSoundVolume(s_stageMusicM1, 0.45f);

@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="title.jpg" alt="The Nazarene: Way of the Cross" width="760">
+  <img src="title.jpg" alt="The Nazarene: Way of the Cross ULTRA" width="760">
 </p>
 
-# The Nazarene: Way of the Cross (Capcom Arcade Edition)
+# The Nazarene: Way of the Cross ULTRA (CPS-2 QSound Arcade Edition)
 
-> A 16-bit 2D arcade action platformer blending the precision mechanics of the 1987 Sega arcade classic *Shinobi* with the visual fidelity, anatomical muscle definition, and kinetic energy of Capcom CPS-2 / Neo Geo fighting games (*Street Fighter Alpha*, *Cadillacs and Dinosaurs*, *Final Fight*, *Streets of Rage 4*). Set across 1st-century Roman-occupied Judea.
+> A pro-arcade 2D action platformer blending the precision dual-plane mechanics of the 1987 Sega classic *Shinobi* with the 5x supersampled CPS-2 visual density, multi-layer long-loop parallax environments, booming QSound announcer voices, and over-the-top tongue-in-cheek finishers of *Executive Order Turbo* and 1994 Capcom arcade fighters. Set across 1st-century Roman-occupied Judea.
 
 ---
 
-### 🌟 Game Highlights
+### 🌟 ULTRA Edition Highlights
 
-- **Capcom CPS-2 / Neo Geo 16-Bit Visual Overhaul:**
-  - 4x supersampled character and enemy sprites featuring 6-stop rich color ramps, hand-crafted dark ink contours, and anatomical muscle shading.
-  - Authentic fighter details: crisscross linen hand wraps from elbows to knuckles, chiseled torsos and abdominals, expressive grimacing combat portraits with visible teeth, and flowing biblical robes with golden embroidery.
-  - Active hardware OpenGL 330 / GLSL CRT scanline fragment shader featuring barrel curvature, RGB phosphor triads, vignette, and arcade monitor bloom.
-  - Illustrated arcade cabinet bezel with an illuminated 25¢ orange coin door, marquee artwork, and curved glass reflections.
+- **5x CPS-2 Pro-Arcade Visual Overhaul (`1600x1120` Supersampled Pipeline):**
+  - **5-Layer Multi-Speed Long-Loop Parallax Engine:** Every stage features a seamless `2752x768` CPS-2 illustrated panorama (~`4,013` HD pixels wide in world space) layered with `0.04x` drifting celestial skies & volumetric god-rays, `0.14x` horizon haze, `0.34x` master panorama, `0.68x` near-midground fluted colonnades with swaying banners & flickering braziers, and `1.24x` fast-passing foreground mist, silhouettes, and embers.
+  - **160+ Upgraded CPS-2 Sprites, Bosses, Crates & Relics:** Rich multi-stop shading, bold ink contours, animated brazier flames, golden sacred relic halos, and ornate iron-bound Roman crates/amphorae across all 13 stages, the Galilee Bonus Stage, and the Heavenly Skee-Ball finale, while keeping core gameplay physics and hitboxes 100% identical.
+  - **QSound Stereo DSP Audio & Booming Godlike Voices:** Upgraded stereo music & SFX spatializer plus 16 cathedral-processed booming announcer voice callouts (*"NAZARENE: WAY OF THE CROSS... ULTRA!!"*, *"WRATH OF THE ALMIGHTY!"*, *"BEHOLD THE LION OF JUDAH!"*, *"SMITE HIM!!"*, *"TABLES... TURNED!!"*, *"DIVINE JUDGMENT!!"*, *"HOLY ROLLER!"*, *"SHALT THOU RISE AGAIN?"*).
+  - **Hyper Divine Wrath & Tongue-in-Cheek Finishers:** CPS-2 diagonal portrait cut-in banner with colossal afterimage-trailing Lion of Judah screen-wipe, plus descending Golden Scales of Truth and stage-specific comic judgment stamps when smiting bosses!
 
 - **Dual Editions Included:**
   - **`Nazarene.exe`**: The flagship 16-Bit Capcom Arcade Edition with active CRT shaders and high-resolution sprites.

@@ -505,19 +505,28 @@ void Mission5Graphics::DrawAscendingAngels(Vector2 jesusPos, float timer) {
 // Jesus bowling wooden skee-balls in heaven with cheering angels!
 // =========================================================================
 void Mission5Graphics::DrawHeavenSkeeBallScene(float time, int score, float ballRollProgress, int ballsRolled, bool ballInHole, int tickets) {
-    // 1. Celestial Heaven Backdrop: Golden sunburst & fluffy pearly clouds
-    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Color{ 140, 195, 255, 255 }, Color{ 255, 235, 195, 255 });
+    // 1. Celestial Heaven CPS-2 Illustrated Backdrop: Pearly Gates, Clouds & Arcade Hall!
+    Texture2D heavenBg = GraphicsManager::GetHeavenSkeeBallBg();
+    if (heavenBg.id > 0) {
+        Rectangle hSrc = { 0.0f, 0.0f, (float)heavenBg.width, (float)heavenBg.height };
+        Rectangle hDst = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT };
+        DrawTexturePro(heavenBg, hSrc, hDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+        // Subtle warm golden celestial bloom veil so foreground sprites & machine pop cleanly
+        DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Color{ 255, 240, 200, 28 });
+    } else {
+        DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Color{ 140, 195, 255, 255 }, Color{ 255, 235, 195, 255 });
+    }
 
-    // Pearly fluffy clouds floating across bottom
+    // Pearly fluffy clouds floating across bottom foreground
     for (int c = 0; c < 8; ++c) {
         float cx = fmodf(c * 50.0f + time * 12.0f, (float)VIRTUAL_WIDTH + 60.0f) - 30.0f;
-        float cy = 180.0f + sinf(c * 1.5f) * 10.0f;
-        DrawCircle(static_cast<int>(cx), static_cast<int>(cy), 26.0f, Color{ 255, 255, 255, 210 });
-        DrawCircle(static_cast<int>(cx + 18), static_cast<int>(cy - 4), 20.0f, Color{ 255, 255, 255, 230 });
+        float cy = 194.0f + sinf(c * 1.5f) * 8.0f;
+        DrawCircle(static_cast<int>(cx), static_cast<int>(cy), 22.0f, Color{ 255, 255, 255, 145 });
+        DrawCircle(static_cast<int>(cx + 18), static_cast<int>(cy - 4), 17.0f, Color{ 255, 255, 255, 165 });
     }
 
     // Golden Pearly Arch behind the Skee-Ball machine
-    DrawCircleSector({ VIRTUAL_WIDTH / 2.0f, 130.0f }, 110.0f, 180.0f, 360.0f, 32, ColorAlpha(COLOR_GOLD_BRIGHT, 0.25f));
+    DrawCircleSector({ VIRTUAL_WIDTH / 2.0f, 130.0f }, 110.0f, 180.0f, 360.0f, 32, ColorAlpha(COLOR_GOLD_BRIGHT, 0.20f));
     DrawCircleSectorLines({ VIRTUAL_WIDTH / 2.0f, 130.0f }, 110.0f, 180.0f, 360.0f, 32, COLOR_ROMAN_GOLD);
 
     // 2. THE SKEE-BALL ALLEY MACHINE (Center: X = 110 to 210, Y = 60 to 195)
@@ -614,10 +623,12 @@ void Mission5Graphics::DrawHeavenSkeeBallScene(float time, int score, float ball
             // Parabolic jump arc
             ballY = startArcY + (h100RightY - startArcY) * t - sinf(t * 3.14159f) * 16.0f;
         }
-        // Draw wooden ball
-        DrawCircle(static_cast<int>(ballX), static_cast<int>(ballY), 4, Color{ 190, 130, 65, 255 });
-        DrawCircleLines(static_cast<int>(ballX), static_cast<int>(ballY), 4, Color{ 45, 25, 10, 255 });
-        DrawCircle(static_cast<int>(ballX - 1), static_cast<int>(ballY - 1), 1, Color{ 245, 210, 160, 255 });
+        // Draw blazing golden comet Skee-Ball!
+        DrawCircleGradient(static_cast<int>(ballX), static_cast<int>(ballY + 4.0f), 9.0f, Color{ 255, 225, 80, 170 }, Color{ 255, 120, 20, 0 });
+        GraphicsManager::DrawSpark(ballX, ballY + 5.0f, 2.2f, COLOR_GOLD_BRIGHT);
+        DrawCircle(static_cast<int>(ballX), static_cast<int>(ballY), 4.5f, Color{ 255, 215, 75, 255 });
+        DrawCircleLines(static_cast<int>(ballX), static_cast<int>(ballY), 4.5f, Color{ 140, 75, 15, 255 });
+        DrawCircle(static_cast<int>(ballX - 1), static_cast<int>(ballY - 1), 1.5f, WHITE);
     }
 
     // 3. TOP LED MARQUEE SCOREBOARD
@@ -633,13 +644,13 @@ void Mission5Graphics::DrawHeavenSkeeBallScene(float time, int score, float ball
     snprintf(scoreStr, sizeof(scoreStr), "SCORE %06d", score);
     DrawText(scoreStr, ledX + 8, ledY + 6, 10, Color{ 255, 60, 60, 255 }); // Red arcade 7-segment LED
 
-    // Flash "100! PERFECT ROLL!" when scored
+    // Flash "HOLY ROLLER JACKPOT! 100!" when scored
     if (ballInHole) {
-        const char* strikeMsg = "PERFECT 100 ROLL!";
+        const char* strikeMsg = "HOLY ROLLER JACKPOT! +100!";
         int smw = MeasureText(strikeMsg, 10);
-        DrawRectangle((VIRTUAL_WIDTH - smw) / 2 - 6, 18, smw + 12, 16, Color{ 15, 10, 22, 230 });
-        DrawRectangleLines((VIRTUAL_WIDTH - smw) / 2 - 6, 18, smw + 12, 16, COLOR_GOLD_BRIGHT);
-        DrawText(strikeMsg, (VIRTUAL_WIDTH - smw) / 2, 22, 10, COLOR_GOLD_BRIGHT);
+        DrawRectangle((VIRTUAL_WIDTH - smw) / 2 - 6, 14, smw + 12, 16, Color{ 15, 10, 22, 235 });
+        DrawRectangleLines((VIRTUAL_WIDTH - smw) / 2 - 6, 14, smw + 12, 16, COLOR_GOLD_BRIGHT);
+        DrawText(strikeMsg, (VIRTUAL_WIDTH - smw) / 2, 18, 10, COLOR_GOLD_BRIGHT);
     }
 
     // 4. WATERFALL OF GOLDEN TICKETS (Spewing from machine side dispenser)

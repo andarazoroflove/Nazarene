@@ -51,6 +51,9 @@ void BonusStage::SpawnWaveVillager(int lane, VillagerType type, float speed) {
 
 void BonusStage::UpdateSpawns(float dt) {
     if (m_stageOver) return;
+    if (m_elapsedTime == 0.0f) {
+        AudioManager::PlaySfx(SFX_VOICE_FEED_MULTITUDE);
+    }
     m_elapsedTime += dt;
 
     struct SpawnDef {
@@ -271,6 +274,9 @@ void BonusStage::Update(float dt, const InputState& input, int& playerLives, int
                     AddScorePopup(v.position.x + 4.0f, v.position.y - 6.0f, totalScore, comboLbl, popCol);
 
                     AudioManager::PlaySfx(SFX_CROWD_CHEER);
+                    if (m_combo == 8 || m_combo == 16 || m_combo == 24) {
+                        AudioManager::PlaySfx(SFX_VOICE_MIRACLE_COMBO);
+                    }
 
                     // Starburst Particles
                     for (int k = 0; k < 12; ++k) {
@@ -303,6 +309,7 @@ void BonusStage::Update(float dt, const InputState& input, int& playerLives, int
         playerScore += 10000;
         playerLives += 1;
         AudioManager::PlaySfx(SFX_BONUS_WIN);
+        AudioManager::PlaySfx(SFX_VOICE_HOSANNA);
     }
 
     // 5. Update Particles
@@ -352,8 +359,10 @@ void BonusStage::Draw() {
         }
     }
 
-    // 3. Draw Jesus at the Summit Pulpit
+    // 3. Draw Jesus & Overflowing Miracle Basket at the Summit Pulpit
     float jesusY = LANE_Y[m_aimLane] - 6.0f;
+    DrawCircleGradient(14, static_cast<int>(jesusY + 22.0f), 14.0f, Color{ 255, 225, 95, 110 }, Color{ 255, 180, 30, 0 });
+    GraphicsManager::DrawSprite(SPR_BASKET_LOAVES_FISHES, 6.0f, jesusY + 14.0f);
     GraphicsManager::DrawDropShadow(32.0f, jesusY + 30.0f, 26.0f, 7.0f);
     SpriteId jesusSpr = (m_tossCooldown > 0.05f) ? SPR_JESUS_BASKET_THROW : SPR_JESUS_BASKET_AIM;
     GraphicsManager::DrawSprite(jesusSpr, 22.0f, jesusY, false, WHITE);

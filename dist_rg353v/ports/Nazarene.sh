@@ -82,7 +82,7 @@ fi
 exec > "$PORT_DIR/log.txt" 2>&1
 
 echo "========================================================"
-echo " Starting The Nazarene: Way of the Cross on RG-353V"
+echo " Starting The Nazarene: Way of the Cross ULTRA on RG-353V"
 echo " Architecture: aarch64 (Rockchip RK3566)"
 echo " Working Dir:  $PORT_DIR"
 echo " Date:         $(date)"

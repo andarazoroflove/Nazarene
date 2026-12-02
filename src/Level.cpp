@@ -645,12 +645,23 @@ void Level::Draw(float cameraX) {
             } else if (m_stageId == 13) {
                 pickupSpr = SPR_HOLY_GRAIL;
             }
+
+            // CPS-2 Sacred Relic Golden Aura, Drop Shadow & Orbiting Sparkles
+            float auraPulse = 0.72f + 0.28f * sinf(b.floatTimer * 5.5f);
+            float cx = b.position.x + 8.0f;
+            float cy = b.position.y + floatY + 7.0f;
+            DrawCircleGradient(static_cast<int>(cx), static_cast<int>(cy), 14.0f * auraPulse,
+                Color{ 255, 230, 95, static_cast<unsigned char>(95 * auraPulse) },
+                Color{ 255, 175, 30, 0 });
+            GraphicsManager::DrawDropShadow(cx, b.position.y + 15.0f, 14.0f, 3.5f);
+
             GraphicsManager::DrawSprite(pickupSpr, b.position.x, b.position.y + floatY);
 
-            // Shimmer gleam
-            float gleam = 0.5f + 0.5f * sinf(b.floatTimer * 6.0f);
-            if (gleam > 0.8f) {
-                GraphicsManager::DrawSpark(b.position.x + 8.0f, b.position.y + floatY - 2.0f, 2.0f, Color{ 255, 255, 230, 200 });
+            // Orbiting twin celestial gleams
+            float orbA = b.floatTimer * 3.8f;
+            GraphicsManager::DrawSpark(cx + cosf(orbA) * 8.5f, cy + sinf(orbA) * 6.0f, 1.8f, Color{ 255, 255, 230, 215 });
+            if (auraPulse > 0.88f) {
+                GraphicsManager::DrawSpark(b.position.x + 8.0f, b.position.y + floatY - 2.0f, 2.4f, COLOR_GOLD_BRIGHT);
             }
         }
     }

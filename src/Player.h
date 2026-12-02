@@ -75,6 +75,7 @@ public:
 
     // Wrath sequence queries
     bool IsWrathScreenFrozen() const;
+    float GetWrathRemainingTimer() const { return (m_state == PlayerState::DIVINE_WRATH) ? (1.25f - m_wrathTimer) : 0.0f; }
     bool ShouldTriggerWrathBoardClear() const { return m_wrathTriggeredWipe; }
     void ClearWrathBoardClearTrigger() { m_wrathTriggeredWipe = false; }
     float GetScreenFlashAlpha() const { return m_screenFlashAlpha; }

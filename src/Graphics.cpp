@@ -43,6 +43,13 @@ Texture2D GraphicsManager::s_bgSummitSky = {};
 Texture2D GraphicsManager::s_bgSummitMount = {};
 Texture2D GraphicsManager::s_texMissionMap = {};
 Texture2D GraphicsManager::s_texTitleSplash = {};
+Texture2D GraphicsManager::s_ultraStageBg[14] = {};
+Texture2D GraphicsManager::s_ultraBonusBg = {};
+Texture2D GraphicsManager::s_ultraHeavenSkeeBallBg = {};
+Texture2D GraphicsManager::s_ultraPortraitJesus = {};
+Texture2D GraphicsManager::s_ultraPropScales = {};
+Texture2D GraphicsManager::s_ultraVfxSpark = {};
+Texture2D GraphicsManager::s_ultraVfxFlame = {};
 bool GraphicsManager::s_initialized = false;
 bool GraphicsManager::s_hasExternalTextures = false;
 int GraphicsManager::s_baseWidth[SPRITE_TOTAL_COUNT] = { 0 };
@@ -3746,6 +3753,26 @@ void GraphicsManager::LoadExternal16BitSprites() {
         { SPR_ANGEL_CHEER_1, "spr_angel_cheer_1.png" },
 
         { SPR_ARROW, "spr_arrow.png" },
+        { SPR_NAIL, "spr_nail.png" },
+        { SPR_LION_OF_JUDAH, "spr_lion_of_judah.png" },
+        { SPR_SICARII_DAGGER, "spr_sicarii_dagger.png" },
+        { SPR_PLAYER_ASCEND, "spr_player_ascend.png" },
+        { SPR_PLAYER_SOMERSAULT_0, "spr_player_somersault_0.png" },
+        { SPR_PLAYER_SOMERSAULT_1, "spr_player_somersault_1.png" },
+        { SPR_PLAYER_SOMERSAULT_2, "spr_player_somersault_2.png" },
+        { SPR_PLAYER_SOMERSAULT_3, "spr_player_somersault_3.png" },
+        { SPR_BOSS_KNEEL, "spr_boss_kneel.png" },
+        { SPR_BOSS_WITHER_0, "spr_boss_wither_0.png" },
+        { SPR_BOSS_WITHER_1, "spr_boss_wither_1.png" },
+        { SPR_TEMPLE_BOSS_KNEEL, "spr_temple_boss_kneel.png" },
+        { SPR_TRIBUNAL_KNEEL, "spr_tribunal_kneel.png" },
+        { SPR_CLONE_KNEEL, "spr_clone_kneel.png" },
+        { SPR_BARABBAS_KNEEL, "spr_barabbas_kneel.png" },
+        { SPR_CAIAPHAS_KNEEL, "spr_caiaphas_kneel.png" },
+        { SPR_JUDAS_KNEEL, "spr_judas_kneel.png" },
+        { SPR_PREFECT_KNEEL, "spr_prefect_kneel.png" },
+        { SPR_ADVOCATE_KNEEL, "spr_advocate_kneel.png" },
+        { SPR_PILATE_KNEEL_WASH, "spr_pilate_kneel_wash.png" },
         { SPR_WHIP_HEAD, "spr_whip_head.png" },
         { SPR_BREAD_LOAF, "spr_bread_loaf.png" },
         { SPR_FISH_PROJECTILE, "spr_fish_projectile.png" },
@@ -3774,6 +3801,193 @@ void GraphicsManager::LoadExternal16BitSprites() {
             }
         }
     }
+}
+
+void GraphicsManager::EnsureUltraStageBackgroundLoaded(int stageId) {
+    if (stageId < 1 || stageId > 13) return;
+    if (s_ultraStageBg[stageId].id > 0) return;
+
+#if defined(GRAPHICS_API_OPENGL_ES2) || defined(__aarch64__)
+    // Keep only active stage panorama resident in VRAM on handhelds (~8 MB vs 105 MB)
+    for (int s = 1; s <= 13; ++s) {
+        if (s != stageId && s_ultraStageBg[s].id > 0) {
+            UnloadTexture(s_ultraStageBg[s]);
+            s_ultraStageBg[s] = {};
+        }
+    }
+#endif
+
+    char path[128];
+    snprintf(path, sizeof(path), "assets/ultra/backgrounds/stage_%02d.png", stageId);
+    if (FileExists(path)) {
+        Texture2D tex = LoadTexture(path);
+        if (tex.id > 0) {
+            SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+            s_ultraStageBg[stageId] = tex;
+        }
+    }
+}
+
+void GraphicsManager::LoadUltraTilesAndBackgrounds() {
+    struct TileMapEntry {
+        TileId id;
+        const char* filename;
+    };
+    static const TileMapEntry tileEntries[] = {
+        // Crates, Amphorae & Barricades (CPS-2 Illustrated Props!)
+        { TILE_WOOD_CRATE,             "tile_wood_crate.png" },
+        { TILE_CLAY_JAR,               "tile_clay_jar.png" },
+        { TILE_BAZAAR_POTTERY,         "tile_clay_jar.png" },
+        { TILE_BAZAAR_SPICE_SACK,      "tile_wood_crate.png" },
+        { TILE_HEDGE_URN,              "tile_clay_jar.png" },
+        { TILE_DOLOROSA_BARRICADE,     "tile_barricade.png" },
+        { TILE_COURT_BENCH_WOOD,       "tile_wood_crate.png" },
+        { TILE_GETHSEMANE_ALTAR_STONE, "tile_barricade.png" },
+        { TILE_SUMMIT_SKULL_ROCK,      "tile_barricade.png" },
+
+        // Stage 1
+        { TILE_GROUND_SURFACE,         "tile_ground_surface.png" },
+        { TILE_GROUND_SUBSURFACE,      "tile_ground_subsurface.png" },
+        { TILE_BALCONY_PLATFORM,       "tile_balcony_platform.png" },
+        { TILE_AQUEDUCT_TOP,           "tile_aqueduct_top.png" },
+        { TILE_COLUMN_HEAD,            "tile_column_head.png" },
+        { TILE_COLUMN_MID,             "tile_column_mid.png" },
+        { TILE_COLUMN_BASE,            "tile_column_base.png" },
+        { TILE_GATE_FRAME,             "tile_gate_frame.png" },
+        { TILE_GATE_BARS,              "tile_gate_bars.png" },
+        { TILE_CAIAPHAS_GATE,          "tile_gate_bars.png" },
+        { TILE_DOLOROSA_GATE,          "tile_gate_bars.png" },
+        { TILE_SPQR_BANNER,            "tile_spqr_banner.png" },
+        { TILE_DOLOROSA_EAGLE_BANNER,  "tile_spqr_banner.png" },
+        { TILE_GOLGOTHA_STANDARD,      "tile_spqr_banner.png" },
+
+        // Stage 2
+        { TILE_TEMPLE_FLOOR_CHECKER,   "tile_temple_floor_checker.png" },
+        { TILE_TEMPLE_FLOOR_SUB,       "tile_temple_floor_sub.png" },
+        { TILE_TEMPLE_BALCONY_1,       "tile_temple_balcony_1.png" },
+        { TILE_TEMPLE_BALCONY_2,       "tile_temple_balcony_2.png" },
+        { TILE_TEMPLE_COLUMN_HEAD,     "tile_temple_column_head.png" },
+        { TILE_TEMPLE_COLUMN_MID,      "tile_temple_column_mid.png" },
+        { TILE_TEMPLE_COLUMN_BASE,     "tile_temple_column_base.png" },
+        { TILE_TEMPLE_DRAPERY_PURPLE,  "tile_temple_drapery_purple.png" },
+
+        // Stage 3
+        { TILE_GOLGOTHA_ROCK_SURFACE,  "tile_golgotha_rock_surface.png" },
+        { TILE_GOLGOTHA_ROCK_SUB,      "tile_golgotha_rock_sub.png" },
+        { TILE_GOLGOTHA_LEDGE_1,       "tile_golgotha_ledge_1.png" },
+        { TILE_GOLGOTHA_LEDGE_2,       "tile_golgotha_ledge_2.png" },
+        { TILE_GOLGOTHA_COLUMN_HEAD,   "tile_column_head.png" },
+        { TILE_GOLGOTHA_COLUMN_MID,    "tile_column_mid.png" },
+        { TILE_GOLGOTHA_COLUMN_BASE,   "tile_column_base.png" },
+        { TILE_GOLGOTHA_WALL_STONE,    "tile_golgotha_rock_sub.png" },
+
+        // Stage 4
+        { TILE_KIDRON_ROCK_SURFACE,    "tile_kidron_rock_surface.png" },
+        { TILE_KIDRON_ROCK_SUB,        "tile_kidron_rock_sub.png" },
+        { TILE_KIDRON_BRIDGE_WOOD,     "tile_kidron_bridge_wood.png" },
+        { TILE_KIDRON_LEDGE,           "tile_kidron_ledge.png" },
+        { TILE_KIDRON_COLUMN_HEAD,     "tile_column_head.png" },
+        { TILE_KIDRON_COLUMN_MID,      "tile_column_mid.png" },
+        { TILE_KIDRON_COLUMN_BASE,     "tile_column_base.png" },
+
+        // Stage 5
+        { TILE_HEDGE_TOP,              "tile_hedge_top.png" },
+        { TILE_HEDGE_MID,              "tile_hedge_mid.png" },
+        { TILE_HEDGE_LEDGE_1,          "tile_hedge_ledge_1.png" },
+        { TILE_HEDGE_LEDGE_2,          "tile_hedge_ledge_2.png" },
+
+        // Stage 6
+        { TILE_GETHSEMANE_EARTH_SURFACE, "tile_gethsemane_earth_surface.png" },
+        { TILE_GETHSEMANE_EARTH_SUB,     "tile_gethsemane_earth_sub.png" },
+        { TILE_GETHSEMANE_LEDGE,         "tile_gethsemane_ledge.png" },
+
+        // Stage 7
+        { TILE_BAZAAR_STONE_SURFACE,   "tile_bazaar_stone_surface.png" },
+        { TILE_BAZAAR_STONE_SUB,       "tile_bazaar_stone_sub.png" },
+        { TILE_BAZAAR_AWNING_RED,      "tile_bazaar_awning_red.png" },
+        { TILE_BAZAAR_AWNING_GOLD,     "tile_bazaar_awning_gold.png" },
+        { TILE_BAZAAR_LEDGE,           "tile_bazaar_ledge.png" },
+
+        // Stage 8
+        { TILE_CAIAPHAS_MARBLE_SURFACE, "tile_caiaphas_marble_surface.png" },
+        { TILE_CAIAPHAS_MARBLE_SUB,     "tile_caiaphas_marble_sub.png" },
+        { TILE_CAIAPHAS_BALUSTRADE,     "tile_caiaphas_balustrade.png" },
+        { TILE_CAIAPHAS_COLUMN_HEAD,    "tile_temple_column_head.png" },
+        { TILE_CAIAPHAS_COLUMN_MID,     "tile_temple_column_mid.png" },
+        { TILE_CAIAPHAS_COLUMN_BASE,    "tile_temple_column_base.png" },
+
+        // Stage 9
+        { TILE_CENACLE_WOOD_FLOOR,     "tile_cenacle_wood_floor.png" },
+        { TILE_CENACLE_WOOD_SUB,       "tile_cenacle_wood_sub.png" },
+        { TILE_CENACLE_BEAM_ARCH,      "tile_cenacle_beam_arch.png" },
+        { TILE_CENACLE_STONE_WALL,     "tile_gate_frame.png" },
+
+        // Stage 10
+        { TILE_DOLOROSA_STONE_SURFACE, "tile_dolorosa_stone_surface.png" },
+        { TILE_DOLOROSA_STONE_SUB,     "tile_dolorosa_stone_sub.png" },
+        { TILE_DOLOROSA_BALCONY,       "tile_dolorosa_balcony.png" },
+        { TILE_DOLOROSA_ARCH_ECCE,     "tile_column_head.png" },
+
+        // Stage 11
+        { TILE_COURT_MOSAIC_SURFACE,   "tile_court_mosaic_surface.png" },
+        { TILE_COURT_MOSAIC_SUB,       "tile_court_mosaic_sub.png" },
+        { TILE_COURT_BALUSTRADE,       "tile_court_balustrade.png" },
+        { TILE_COURT_COLUMN_HEAD,      "tile_temple_column_head.png" },
+        { TILE_COURT_COLUMN_MID,       "tile_temple_column_mid.png" },
+        { TILE_COURT_COLUMN_BASE,      "tile_temple_column_base.png" },
+
+        // Stage 12
+        { TILE_THRONE_MARBLE_SURFACE,  "tile_throne_marble_surface.png" },
+        { TILE_THRONE_MARBLE_SUB,      "tile_throne_marble_sub.png" },
+        { TILE_THRONE_DAIS_STEP,       "tile_throne_dais_step.png" },
+        { TILE_THRONE_VELVET_CANOPY,   "tile_throne_velvet_canopy.png" },
+        { TILE_THRONE_PILLAR_ARCH,     "tile_temple_column_mid.png" },
+
+        // Stage 13
+        { TILE_SUMMIT_ROCK_SURFACE,    "tile_summit_rock_surface.png" },
+        { TILE_SUMMIT_ROCK_SUB,        "tile_summit_rock_sub.png" },
+        { TILE_SUMMIT_CRAG_LEDGE,      "tile_summit_crag_ledge.png" },
+    };
+
+    for (const auto& te : tileEntries) {
+        char path[128];
+        snprintf(path, sizeof(path), "assets/ultra/tiles/%s", te.filename);
+        if (FileExists(path)) {
+            Texture2D tex = LoadTexture(path);
+            if (tex.id > 0) {
+                if (s_tiles[te.id].id > 0) UnloadTexture(s_tiles[te.id]);
+                SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+                s_tiles[te.id] = tex;
+            }
+        }
+    }
+
+    auto loadTex = [](const char* p, Texture2D& dst) {
+        if (FileExists(p)) {
+            Texture2D t = LoadTexture(p);
+            if (t.id > 0) {
+                if (dst.id > 0) UnloadTexture(dst);
+                SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
+                dst = t;
+            }
+        }
+    };
+
+    loadTex("assets/ultra/mission_map_ultra.png", s_texMissionMap);
+    loadTex("assets/ultra/backgrounds/stage_bonus.png", s_ultraBonusBg);
+    loadTex("assets/ultra/backgrounds/heaven_skeeball.png", s_ultraHeavenSkeeBallBg);
+    loadTex("assets/ultra/portrait_jesus_ultra.png", s_ultraPortraitJesus);
+    loadTex("assets/ultra/prop_heavenly_scales.png", s_ultraPropScales);
+    loadTex("assets/ultra/vfx_hit_spark.png", s_ultraVfxSpark);
+    loadTex("assets/ultra/vfx_brazier_flame.png", s_ultraVfxFlame);
+
+#if defined(GRAPHICS_API_OPENGL_ES2) || defined(__aarch64__)
+    EnsureUltraStageBackgroundLoaded(1);
+#else
+    for (int s = 1; s <= 13; ++s) {
+        EnsureUltraStageBackgroundLoaded(s);
+    }
+#endif
 }
 
 void GraphicsManager::Init() {
@@ -3819,6 +4033,9 @@ void GraphicsManager::Init() {
         s_bgSummitSky,
         s_bgSummitMount
     );
+
+    // Upgrade tiles, maps, portraits, and multi-layer long-loop panoramas to CPS-2 ULTRA!
+    LoadUltraTilesAndBackgrounds();
 
     // Load Title Splash Screen (prefer PNG for native ARM64 & desktop support)
     Image splashImg{};
@@ -3885,6 +4102,15 @@ void GraphicsManager::Close() {
     if (s_bgSummitMount.id > 0) UnloadTexture(s_bgSummitMount);
     if (s_texMissionMap.id > 0) UnloadTexture(s_texMissionMap);
     if (s_texTitleSplash.id > 0) UnloadTexture(s_texTitleSplash);
+    for (int s = 1; s <= 13; ++s) {
+        if (s_ultraStageBg[s].id > 0) UnloadTexture(s_ultraStageBg[s]);
+    }
+    if (s_ultraBonusBg.id > 0) UnloadTexture(s_ultraBonusBg);
+    if (s_ultraHeavenSkeeBallBg.id > 0) UnloadTexture(s_ultraHeavenSkeeBallBg);
+    if (s_ultraPortraitJesus.id > 0) UnloadTexture(s_ultraPortraitJesus);
+    if (s_ultraPropScales.id > 0) UnloadTexture(s_ultraPropScales);
+    if (s_ultraVfxSpark.id > 0) UnloadTexture(s_ultraVfxSpark);
+    if (s_ultraVfxFlame.id > 0) UnloadTexture(s_ultraVfxFlame);
 
     s_initialized = false;
 }
@@ -3910,7 +4136,9 @@ void GraphicsManager::DrawTitleSplash(int destWidth, int destHeight) {
 void GraphicsManager::DrawMissionMap(int missionNumber, int currentArea, bool a1Cleared, bool a2Cleared, bool a3Cleared, float time) {
     if (s_texMissionMap.id == 0) return;
 
-    DrawTexture(s_texMissionMap, 0, 0, WHITE);
+    Rectangle mapSrc = { 0.0f, 0.0f, (float)s_texMissionMap.width, (float)s_texMissionMap.height };
+    Rectangle mapDst = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT };
+    DrawTexturePro(s_texMissionMap, mapSrc, mapDst, { 0.0f, 0.0f }, 0.0f, WHITE);
 
     struct AreaNode {
         int x, y, w, h;
@@ -4058,11 +4286,11 @@ void GraphicsManager::DrawSecretSelectScreen(int step, int missionIndex, int sta
         };
 
         MissionCardData mCards[5] = {
-            { "MISSION I",   COLOR_ROMAN_CRIMSON,     "JERUSALEM",       "Temple & Citadel",     s_bgTempleOfDavid,   SPR_BOSS_IDLE,        12,  29, 144, 62 },
-            { "MISSION II",  Color{ 35, 125, 50, 255 }, "GETHSEMANE",    "The Olive Garden",     s_bgGethsemaneGrove, SPR_CLONE_IDLE,      164,  29, 144, 62 },
-            { "MISSION III", Color{ 120, 40, 150, 255 }, "LAST SUPPER",  "The Upper Room",      s_bgCenacleChamber,  SPR_JUDAS_IDLE,       12,  94, 144, 62 },
-            { "MISSION IV",  COLOR_PRAETORIUM_PURPLE, "PILATE TRIAL",    "The Praetorium",       s_bgThronePalace,    SPR_PILATE_IDLE,     164,  94, 144, 62 },
-            { "FINAL MISSION", Color{ 220, 35, 45, 255 }, "GOLGOTHA SUMMIT", "Single Board Climax", s_bgSummitMount, SPR_DEVIL_IDLE,     12, 159, 296, 28 }
+            { "MISSION I",   COLOR_ROMAN_CRIMSON,     "JERUSALEM",       "Temple & Citadel",     s_ultraStageBg[1].id > 0 ? s_ultraStageBg[1] : s_bgTempleOfDavid,   SPR_BOSS_IDLE,        12,  29, 144, 62 },
+            { "MISSION II",  Color{ 35, 125, 50, 255 }, "GETHSEMANE",    "The Olive Garden",     s_ultraStageBg[6].id > 0 ? s_ultraStageBg[6] : s_bgGethsemaneGrove, SPR_CLONE_IDLE,      164,  29, 144, 62 },
+            { "MISSION III", Color{ 120, 40, 150, 255 }, "LAST SUPPER",  "The Upper Room",      s_ultraStageBg[9].id > 0 ? s_ultraStageBg[9] : s_bgCenacleChamber,  SPR_JUDAS_IDLE,       12,  94, 144, 62 },
+            { "MISSION IV",  COLOR_PRAETORIUM_PURPLE, "PILATE TRIAL",    "The Praetorium",       s_ultraStageBg[12].id > 0 ? s_ultraStageBg[12] : s_bgThronePalace,    SPR_PILATE_IDLE,     164,  94, 144, 62 },
+            { "FINAL MISSION", Color{ 220, 35, 45, 255 }, "GOLGOTHA SUMMIT", "Single Board Climax", s_ultraStageBg[13].id > 0 ? s_ultraStageBg[13] : s_bgSummitMount, SPR_DEVIL_IDLE,     12, 159, 296, 28 }
         };
 
         for (int m = 0; m < 5; ++m) {
@@ -4193,40 +4421,44 @@ void GraphicsManager::DrawSecretSelectScreen(int step, int missionIndex, int sta
             const char* pickupText;
         };
 
+        auto ultraBgOr = [](int stg, Texture2D fallback) -> Texture2D {
+            return (stg >= 1 && stg <= 13 && s_ultraStageBg[stg].id > 0) ? s_ultraStageBg[stg] : fallback;
+        };
+
         std::vector<StageCardData> stages;
         if (missionIndex == 4) {
             // Mission 5: Golgotha Summit
             stages = {
-                { "★", "GOLGOTHA SUMMIT", "Mount of the Crosses", "CLONE • DEVIL • PILATE", s_bgSummitMount, SPR_DEVIL_IDLE, SPR_CENSER_GOLD, "Final Battle" }
+                { "★", "GOLGOTHA SUMMIT", "Mount of the Crosses", "CLONE • DEVIL • PILATE", ultraBgOr(13, s_bgSummitMount), SPR_DEVIL_IDLE, SPR_CENSER_GOLD, "Final Battle" }
             };
         } else if (missionIndex == 3) {
             // Mission 4: The Trial of Pilate
             stages = {
-                { "1", "VIA DOLOROSA",   "Streets of Judgment",  "PREFECT QUINTUS",    s_bgDolorosaStreet,  SPR_PREFECT_IDLE,  SPR_ROMAN_SCROLL, "4 Scrolls" },
-                { "2", "THE GABBATHA",   "Lithostrotos Court",   "ADVOCATE TERTULLUS", s_bgCourtBasilica,   SPR_ADVOCATE_IDLE, SPR_CAESAR_SEAL,  "4 Seals" },
-                { "3", "THE PRAETORIUM", "Throne Room & Bema",   "PONTIUS PILATE",     s_bgThronePalace,    SPR_PILATE_IDLE,   SPR_PILATE_EWER,  "4 Ewers" }
+                { "1", "VIA DOLOROSA",   "Streets of Judgment",  "PREFECT QUINTUS",    ultraBgOr(10, s_bgDolorosaStreet), SPR_PREFECT_IDLE,  SPR_ROMAN_SCROLL, "4 Scrolls" },
+                { "2", "THE GABBATHA",   "Lithostrotos Court",   "ADVOCATE TERTULLUS", ultraBgOr(11, s_bgCourtBasilica),  SPR_ADVOCATE_IDLE, SPR_CAESAR_SEAL,  "4 Seals" },
+                { "3", "THE PRAETORIUM", "Throne Room & Bema",   "PONTIUS PILATE",     ultraBgOr(12, s_bgThronePalace),   SPR_PILATE_IDLE,   SPR_PILATE_EWER,  "4 Ewers" }
             };
         } else if (missionIndex == 2) {
             // Mission 3: The Last Supper
             stages = {
-                { "1", "SILOAM BAZAAR",  "Old City Aqueduct",    "BARABBAS THE ZEALOT", s_bgBazaarRoofs,     SPR_BARABBAS_IDLE, SPR_BITTER_HERBS, "4 Herbs" },
-                { "2", "CAIAPHAS",       "Mount Zion Audience",  "HIGH PRIEST CAIAPHAS",s_bgCaiaphasPalace,  SPR_CAIAPHAS_STAND,SPR_PASSOVER_MATZOT,"4 Matzot" },
-                { "3", "THE CENACLE",    "The Last Supper",      "JUDAS ISCARIOT",      s_bgCenacleChamber,  SPR_JUDAS_IDLE,    SPR_HOLY_GRAIL,   "4 Grails" }
+                { "1", "SILOAM BAZAAR",  "Old City Aqueduct",    "BARABBAS THE ZEALOT", ultraBgOr(7, s_bgBazaarRoofs),     SPR_BARABBAS_IDLE, SPR_BITTER_HERBS,   "4 Herbs" },
+                { "2", "CAIAPHAS",       "Mount Zion Audience",  "HIGH PRIEST CAIAPHAS",ultraBgOr(8, s_bgCaiaphasPalace),  SPR_CAIAPHAS_STAND,SPR_PASSOVER_MATZOT,"4 Matzot" },
+                { "3", "THE CENACLE",    "The Last Supper",      "JUDAS ISCARIOT",      ultraBgOr(9, s_bgCenacleChamber),  SPR_JUDAS_IDLE,    SPR_HOLY_GRAIL,     "4 Grails" }
             };
         } else if (missionIndex == 1) {
             // Mission 2: Road to Gethsemane
             stages = {
-                { "1", "KIDRON VALLEY",  "Moonlit Chasm",        "TORMENTOR DECURION",  s_bgKidronRavine,    SPR_TORMENTOR_WALK_0, SPR_SILVER_PITCHER, "4 Pitchers" },
-                { "2", "CYPRESS MAZE",   "Royal Labyrinth",      "SHADOW INQUISITOR",   s_bgHedgeLabyrinth,  SPR_THORN_SICARII_SLASH, SPR_OLIVE_WREATH, "4 Wreaths" },
-                { "3", "GETHSEMANE",     "The Olive Tree",       "CHRISTUS TENEBRIS",   s_bgGethsemaneGrove, SPR_CLONE_IDLE,   SPR_SACRED_CHALICE, "4 Chalices" }
+                { "1", "KIDRON VALLEY",  "Moonlit Chasm",        "TORMENTOR DECURION",  ultraBgOr(4, s_bgKidronRavine),    SPR_TORMENTOR_WALK_0,    SPR_SILVER_PITCHER, "4 Pitchers" },
+                { "2", "CYPRESS MAZE",   "Royal Labyrinth",      "SHADOW INQUISITOR",   ultraBgOr(5, s_bgHedgeLabyrinth),  SPR_THORN_SICARII_SLASH, SPR_OLIVE_WREATH,   "4 Wreaths" },
+                { "3", "GETHSEMANE",     "The Olive Tree",       "CHRISTUS TENEBRIS",   ultraBgOr(6, s_bgGethsemaneGrove), SPR_CLONE_IDLE,          SPR_SACRED_CHALICE, "4 Chalices" }
             };
         } else {
             // Mission 1: Jerusalem Campaign + Bonus
             stages = {
-                { "1", "OUTSKIRTS",      "Roman Garrison",       "CENTURION BRUTUS",    s_bgNearStreetscape, SPR_BOSS_IDLE,        SPR_ICON_BASKET, "4 Baskets" },
-                { "2", "INNER TEMPLE",   "Solomon's Porch",      "COMMANDER MALCHUS",   s_bgTempleSanctuary, SPR_TEMPLE_BOSS_IDLE, SPR_CENSER_GOLD, "4 Censers" },
-                { "3", "GOLGOTHA",       "Upper Citadel",        "PRAETOR LONGINUS",    s_bgGolgothaCrags,   SPR_TRIBUNAL_IDLE,    SPR_CENSER_GOLD, "4 Relics" },
-                { "★", "BEATITUDES",     "Mount of Beatitudes",  "FEEDING THE 5,000",   s_bgBonusSunset,     SPR_PLAYER_IDLE,      SPR_BREAD_LOAF,  "Bread & Fish" }
+                { "1", "OUTSKIRTS",      "Roman Garrison",       "CENTURION BRUTUS",    ultraBgOr(1, s_bgNearStreetscape), SPR_BOSS_IDLE,        SPR_ICON_BASKET, "4 Baskets" },
+                { "2", "INNER TEMPLE",   "Solomon's Porch",      "COMMANDER MALCHUS",   ultraBgOr(2, s_bgTempleSanctuary), SPR_TEMPLE_BOSS_IDLE, SPR_CENSER_GOLD, "4 Censers" },
+                { "3", "GOLGOTHA",       "Upper Citadel",        "PRAETOR LONGINUS",    ultraBgOr(3, s_bgGolgothaCrags),   SPR_TRIBUNAL_IDLE,    SPR_CENSER_GOLD, "4 Relics" },
+                { "★", "BEATITUDES",     "Mount of Beatitudes",  "FEEDING THE 5,000",   s_ultraBonusBg.id > 0 ? s_ultraBonusBg : s_bgBonusSunset, SPR_PLAYER_IDLE, SPR_BREAD_LOAF, "Bread & Fish" }
             };
         }
 
@@ -4379,45 +4611,58 @@ void GraphicsManager::DrawArcadeCabinetBezel(int screenW, int screenH, int offse
         DrawRectangle(lx + lw - 7, cardY + cardH - 7, 4, 4, bezelGlow);
 
         // Header: Arcade Title Banner
-        DrawRectangle(lx + 4, cardY + 6, lw - 8, 44, Color{ 140, 18, 28, 255 });
-        DrawRectangleLines(lx + 4, cardY + 6, lw - 8, 44, bezelGold);
-        DrawLine(lx + 4, cardY + 50, lx + lw - 4, cardY + 50, bezelGlow);
+        DrawRectangle(lx + 4, cardY + 6, lw - 8, 48, Color{ 140, 18, 28, 255 });
+        DrawRectangleLines(lx + 4, cardY + 6, lw - 8, 48, bezelGold);
+        DrawLine(lx + 4, cardY + 54, lx + lw - 4, cardY + 54, bezelGlow);
 
         const char* title1 = "THE NAZARENE";
         const char* title2 = "WAY OF THE CROSS";
+        const char* title3 = "ULTRA EDITION";
         int t1w = MeasureText(title1, 10);
         int t2w = MeasureText(title2, 10);
-        if (lw > t1w + 10) {
-            DrawText(title1, lx + (lw - t1w) / 2 + 1, cardY + 12, 10, Color{ 40, 5, 10, 255 });
-            DrawText(title1, lx + (lw - t1w) / 2, cardY + 11, 10, COLOR_GOLD_BRIGHT);
-            DrawText(title2, lx + (lw - t2w) / 2, cardY + 26, 10, Color{ 255, 245, 220, 255 });
+        int t3w = MeasureText(title3, 10);
+        if (lw > t2w + 10) {
+            DrawText(title1, lx + (lw - t1w) / 2 + 1, cardY + 10, 10, Color{ 40, 5, 10, 255 });
+            DrawText(title1, lx + (lw - t1w) / 2, cardY + 9, 10, COLOR_GOLD_BRIGHT);
+            DrawText(title2, lx + (lw - t2w) / 2, cardY + 22, 10, Color{ 255, 245, 220, 255 });
+            DrawText(title3, lx + (lw - t3w) / 2, cardY + 36, 10, Color{ 95, 235, 255, 255 });
         } else {
-            DrawText("NAZARENE", lx + 6, cardY + 14, 10, COLOR_GOLD_BRIGHT);
+            DrawText("NAZARENE", lx + 6, cardY + 12, 10, COLOR_GOLD_BRIGHT);
+            DrawText("ULTRA", lx + 6, cardY + 26, 10, Color{ 95, 235, 255, 255 });
         }
 
-        // Illustrated Character Artwork Panel (Christ with Golden Radiant Halo)
-        int artY = cardY + 56;
-        int artH = std::min(cardH - 130, 160);
+        // Illustrated Character Artwork Panel (Christ CPS-2 Portrait with Golden Radiant Halo)
+        int artY = cardY + 60;
+        int artH = std::min(cardH - 134, 160);
         if (artH > 60) {
             DrawRectangle(lx + 6, artY, lw - 12, artH, Color{ 12, 10, 20, 255 });
             DrawRectangleLines(lx + 6, artY, lw - 12, artH, Color{ 60, 48, 75, 255 });
 
             // Radiant Holy Sunburst Halo behind Christ
             int haloCx = lx + lw / 2;
-            int haloCy = artY + 36;
-            DrawCircleGradient(haloCx, haloCy, 32.0f, Color{ 255, 235, 120, 180 }, Color{ 255, 180, 40, 0 });
+            int haloCy = artY + 42;
+            DrawCircleGradient(haloCx, haloCy, 36.0f, Color{ 255, 235, 120, 180 }, Color{ 255, 180, 40, 0 });
             for (int r = 0; r < 8; ++r) {
                 float ang = r * (3.14159f / 4.0f) + time * 0.4f;
-                DrawLine(haloCx, haloCy, static_cast<int>(haloCx + cosf(ang) * 34.0f), static_cast<int>(haloCy + sinf(ang) * 34.0f), Color{ 255, 245, 160, 120 });
+                DrawLine(haloCx, haloCy, static_cast<int>(haloCx + cosf(ang) * 38.0f), static_cast<int>(haloCy + sinf(ang) * 38.0f), Color{ 255, 245, 160, 120 });
             }
 
-            // Hero Jesus Character Sprite scaled & centered
-            int sprScale = (lw >= 120) ? 2 : 1;
-            Texture2D jesusTex = s_sprites[SPR_PLAYER_IDLE];
-            if (jesusTex.id > 0) {
-                Rectangle src = { 0, 0, (float)jesusTex.width, (float)jesusTex.height };
-                Rectangle dst = { (float)(haloCx - (jesusTex.width * sprScale) / 2), (float)(haloCy - 12), (float)(jesusTex.width * sprScale), (float)(jesusTex.height * sprScale) };
-                DrawTexturePro(jesusTex, src, dst, { 0, 0 }, 0.0f, WHITE);
+            if (s_ultraPortraitJesus.id > 0 && lw >= 90) {
+                int pSize = std::min(lw - 24, artH - 36);
+                Rectangle src = { 0, 0, (float)s_ultraPortraitJesus.width, (float)s_ultraPortraitJesus.height };
+                Rectangle dst = { (float)(haloCx - pSize / 2), (float)(artY + 8), (float)pSize, (float)pSize };
+                DrawTexturePro(s_ultraPortraitJesus, src, dst, { 0, 0 }, 0.0f, WHITE);
+                DrawRectangleLines((int)dst.x, (int)dst.y, (int)dst.width, (int)dst.height, bezelGold);
+            } else {
+                int sprScale = (lw >= 120) ? 2 : 1;
+                Texture2D jesusTex = s_sprites[SPR_PLAYER_IDLE];
+                if (jesusTex.id > 0) {
+                    int bw = (s_baseWidth[SPR_PLAYER_IDLE] > 0) ? s_baseWidth[SPR_PLAYER_IDLE] : 28;
+                    int bh = (s_baseHeight[SPR_PLAYER_IDLE] > 0) ? s_baseHeight[SPR_PLAYER_IDLE] : 32;
+                    Rectangle src = { 0, 0, (float)jesusTex.width, (float)jesusTex.height };
+                    Rectangle dst = { (float)(haloCx - (bw * sprScale) / 2), (float)(haloCy - 16), (float)(bw * sprScale), (float)(bh * sprScale) };
+                    DrawTexturePro(jesusTex, src, dst, { 0, 0 }, 0.0f, WHITE);
+                }
             }
 
             // Divine Motto Scroll
@@ -4435,8 +4680,8 @@ void GraphicsManager::DrawArcadeCabinetBezel(int screenW, int screenH, int offse
         if (specY > artY + artH) {
             DrawRectangle(lx + 6, specY, lw - 12, 26, Color{ 16, 14, 22, 255 });
             DrawRectangleLines(lx + 6, specY, lw - 12, 26, Color{ 70, 60, 80, 255 });
-            DrawText("SEGA SYSTEM 16", lx + 10, specY + 4, 10, bezelGold);
-            DrawText("68000 CPU @ 10MHz", lx + 10, specY + 15, 10, Color{ 160, 165, 185, 255 });
+            DrawText("CPS-2 ULTRA BOARD", lx + 10, specY + 4, 10, bezelGold);
+            DrawText("QSOUND STEREO DSP", lx + 10, specY + 15, 10, Color{ 120, 220, 255, 255 });
         }
 
         // Diagonal Yellow/Black Warning Hazard Stripes along Bottom (Iconic Arcade Bezel Detail!)
@@ -4576,20 +4821,32 @@ void GraphicsManager::DrawArcadeCabinetBezel(int screenW, int screenH, int offse
 }
 
 void GraphicsManager::DrawArcadeHud(int score, int lives, int hp, int maxHp, int shatteredHearts, bool wrathReady, int collectedBaskets, int totalBaskets, int stageId, float stageTimeRemaining, float time) {
-    // 1. TOP-LEFT: 1P & SCORE (Floating with Arcade Drop Shadow)
-    DrawText("1P", 9, 5, 10, Color{ 0, 0, 0, 220 });
-    DrawText("1P", 8, 4, 10, WHITE);
+    // 1. TOP-LEFT: CPS-2 ILLUSTRATED FIGHTER PORTRAIT + 1P & SCORE
+    int textLeftX = 8;
+    if (s_ultraPortraitJesus.id > 0) {
+        DrawRectangle(4, 3, 24, 24, Color{ 16, 12, 24, 235 });
+        float haloPulse = 0.65f + 0.35f * sinf(time * 5.0f);
+        DrawCircleGradient(16, 15, 11.0f, ColorAlpha(COLOR_GOLD_BRIGHT, 0.45f * haloPulse), Color{ 255, 180, 40, 0 });
+        Rectangle pSrc = { 0.0f, 0.0f, (float)s_ultraPortraitJesus.width, (float)s_ultraPortraitJesus.height };
+        Rectangle pDst = { 5.0f, 4.0f, 22.0f, 22.0f };
+        DrawTexturePro(s_ultraPortraitJesus, pSrc, pDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+        DrawRectangleLinesEx({ 4.0f, 3.0f, 24.0f, 24.0f }, 1.0f, COLOR_ROMAN_GOLD);
+        DrawRectangleLinesEx({ 3.0f, 2.0f, 26.0f, 26.0f }, 0.6f, Color{ 90, 20, 28, 220 });
+        textLeftX = 32;
+    }
+
+    DrawText("1P", textLeftX + 1, 5, 10, Color{ 0, 0, 0, 220 });
+    DrawText("1P", textLeftX, 4, 10, WHITE);
 
     char scoreBuf[16];
     snprintf(scoreBuf, sizeof(scoreBuf), "%06d", score);
-    DrawText(scoreBuf, 27, 5, 10, Color{ 0, 0, 0, 220 });
-    DrawText(scoreBuf, 26, 4, 10, COLOR_GOLD_BRIGHT);
+    DrawText(scoreBuf, textLeftX + 18, 5, 10, Color{ 0, 0, 0, 220 });
+    DrawText(scoreBuf, textLeftX + 17, 4, 10, COLOR_GOLD_BRIGHT);
 
-    // Remaining Lives Icons directly beneath 1P / score (Exact Shinobi style!)
+    // Remaining Lives Icons directly beneath 1P / score
     for (int l = 0; l < std::min(lives, 5); ++l) {
-        int lx = 26 + l * 8;
+        int lx = textLeftX + 17 + l * 8;
         int ly = 15;
-        // Little golden cross / head icon
         DrawRectangle(lx + 2, ly, 2, 6, Color{ 0, 0, 0, 200 });
         DrawRectangle(lx, ly + 2, 6, 2, Color{ 0, 0, 0, 200 });
         DrawRectangle(lx + 2, ly, 2, 6, COLOR_GOLD_BRIGHT);
@@ -4598,36 +4855,41 @@ void GraphicsManager::DrawArcadeHud(int score, int lives, int hp, int maxHp, int
     if (lives > 5) {
         char lb[8];
         snprintf(lb, sizeof(lb), "+%d", lives - 5);
-        DrawText(lb, 68, 14, 10, COLOR_GOLD_BRIGHT);
+        DrawText(lb, textLeftX + 59, 14, 10, COLOR_GOLD_BRIGHT);
     }
 
     // 2. ROMAN JEWELED VITALITY METER (Floating beside Score)
-    int meterX = 86;
+    int meterX = textLeftX + 74;
     int meterY = 4;
     DrawText("LIFE", meterX + 1, meterY + 1, 10, Color{ 0, 0, 0, 200 });
     DrawText("LIFE", meterX, meterY, 10, Color{ 220, 215, 230, 255 });
 
     int barX = meterX + 26;
-    DrawRectangle(barX - 2, meterY - 1, 36, 12, Color{ 14, 10, 18, 200 });
-    DrawRectangleLines(barX - 2, meterY - 1, 36, 12, COLOR_ROMAN_GOLD);
+    DrawRectangle(barX - 2, meterY - 1, 38, 13, Color{ 14, 10, 18, 220 });
+    DrawRectangleLines(barX - 2, meterY - 1, 38, 13, COLOR_ROMAN_GOLD);
 
     bool lowHpFlash = (hp == 1 && (static_cast<int>(time * 8.0f) % 2 == 0));
     for (int i = 0; i < PLAYER_MAX_HP; ++i) {
-        int px = barX + i * 11;
+        int px = barX + i * 12;
         int py = meterY + 1;
         if (i < hp) {
-            Color gemCol = lowHpFlash ? WHITE : COLOR_CRIMSON_BRIGHT;
-            DrawRectangle(px, py, 9, 8, gemCol);
-            DrawRectangle(px, py, 9, 2, Color{ 255, 220, 220, 255 }); // Facet gleam
-            DrawRectangleLines(px, py, 9, 8, Color{ 90, 10, 18, 255 });
+            if (s_sprites[SPR_ICON_HEART].id > 0 && !lowHpFlash) {
+                Rectangle hSrc = { 0.0f, 0.0f, (float)s_sprites[SPR_ICON_HEART].width, (float)s_sprites[SPR_ICON_HEART].height };
+                Rectangle hDst = { (float)(px - 1), (float)(py - 1), 11.0f, 11.0f };
+                DrawTexturePro(s_sprites[SPR_ICON_HEART], hSrc, hDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+            } else {
+                Color gemCol = lowHpFlash ? WHITE : COLOR_CRIMSON_BRIGHT;
+                DrawRectangle(px, py, 9, 9, gemCol);
+                DrawRectangle(px, py, 9, 2, Color{ 255, 220, 220, 255 });
+                DrawRectangleLines(px, py, 9, 9, Color{ 90, 10, 18, 255 });
+            }
         } else if (i < (PLAYER_MAX_HP - shatteredHearts)) {
-            DrawRectangle(px, py, 9, 8, Color{ 35, 28, 40, 255 });
-            DrawRectangleLines(px, py, 9, 8, Color{ 75, 65, 80, 255 });
+            DrawRectangle(px, py, 9, 9, Color{ 35, 28, 40, 255 });
+            DrawRectangleLines(px, py, 9, 9, Color{ 75, 65, 80, 255 });
         } else {
-            // Shattered socket
-            DrawRectangle(px, py, 9, 8, Color{ 25, 8, 12, 255 });
-            DrawLine(px, py, px + 8, py + 7, Color{ 160, 20, 30, 255 });
-            DrawLine(px + 8, py, px, py + 7, Color{ 160, 20, 30, 255 });
+            DrawRectangle(px, py, 9, 9, Color{ 25, 8, 12, 255 });
+            DrawLine(px, py, px + 8, py + 8, Color{ 160, 20, 30, 255 });
+            DrawLine(px + 8, py, px, py + 8, Color{ 160, 20, 30, 255 });
         }
     }
 
@@ -4640,26 +4902,29 @@ void GraphicsManager::DrawArcadeHud(int score, int lives, int hp, int maxHp, int
     DrawText(hiScore, 260, 5, 10, Color{ 0, 0, 0, 220 });
     DrawText(hiScore, 259, 4, 10, Color{ 255, 245, 180, 255 });
 
-    // 4. BOTTOM-RIGHT: SHINOBI-STYLE MAGIC MEDALLION + BIG YELLOW ARCADE TIMER
+    // 4. BOTTOM-RIGHT: CPS-2 SUPER WRATH MEDALLION + BIG YELLOW ARCADE TIMER
     int botY = VIRTUAL_HEIGHT - 22;
 
-    // Divine Wrath Super Medallion
-    int medX = VIRTUAL_WIDTH - 68;
-    DrawRectangle(medX - 1, botY - 1, 16, 16, Color{ 12, 10, 18, 220 });
-    DrawRectangleLines(medX - 1, botY - 1, 16, 16, wrathReady ? COLOR_GOLD_BRIGHT : Color{ 70, 60, 80, 255 });
+    int medX = VIRTUAL_WIDTH - 69;
+    DrawRectangle(medX - 1, botY - 1, 17, 17, Color{ 12, 10, 18, 230 });
+    DrawRectangleLines(medX - 1, botY - 1, 17, 17, wrathReady ? COLOR_GOLD_BRIGHT : Color{ 70, 60, 80, 255 });
 
     if (wrathReady) {
         float pulse = 0.5f + 0.5f * sinf(time * 8.0f);
-        DrawRectangle(medX, botY, 14, 14, Color{ 20, 50, 120, 255 });
-        // Blazing Lion / Flame Super Icon
-        DrawCircle(medX + 7, botY + 7, 5.0f, ColorAlpha(COLOR_GOLD_BRIGHT, 0.7f + 0.3f * pulse));
-        DrawCircle(medX + 7, botY + 7, 2.5f, WHITE);
-        // Spinning holy spark
-        float spAng = time * 4.0f;
-        DrawCircle(static_cast<int>(medX + 7 + cosf(spAng) * 5.0f), static_cast<int>(botY + 7 + sinf(spAng) * 5.0f), 1.5f, WHITE);
+        DrawRectangle(medX, botY, 15, 15, Color{ 20, 55, 145, 255 });
+        if (s_sprites[SPR_ICON_WRATH].id > 0) {
+            Rectangle wSrc = { 0.0f, 0.0f, (float)s_sprites[SPR_ICON_WRATH].width, (float)s_sprites[SPR_ICON_WRATH].height };
+            Rectangle wDst = { (float)medX + 0.5f, (float)botY + 0.5f, 14.0f, 14.0f };
+            DrawTexturePro(s_sprites[SPR_ICON_WRATH], wSrc, wDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+        } else {
+            DrawCircle(medX + 7, botY + 7, 5.0f, ColorAlpha(COLOR_GOLD_BRIGHT, 0.7f + 0.3f * pulse));
+            DrawCircle(medX + 7, botY + 7, 2.5f, WHITE);
+        }
+        float spAng = time * 4.5f;
+        DrawCircle(static_cast<int>(medX + 7.5f + cosf(spAng) * 6.5f), static_cast<int>(botY + 7.5f + sinf(spAng) * 6.5f), 1.3f, WHITE);
     } else {
-        DrawRectangle(medX, botY, 14, 14, Color{ 24, 20, 30, 200 });
-        DrawRectangleLines(medX + 3, botY + 3, 8, 8, Color{ 55, 48, 65, 255 });
+        DrawRectangle(medX, botY, 15, 15, Color{ 24, 20, 30, 200 });
+        DrawRectangleLines(medX + 3, botY + 3, 9, 9, Color{ 55, 48, 65, 255 });
     }
 
     // Big Arcade Timer (Minutes:Seconds in iconic large yellow font with black outline!)
@@ -4673,33 +4938,36 @@ void GraphicsManager::DrawArcadeHud(int score, int lives, int hp, int maxHp, int
     int timerX = VIRTUAL_WIDTH - 48;
     int timerY = botY - 1;
 
-    // Drop Shadow & 1px dark perimeter
     DrawText(timerBuf, timerX + 1, timerY + 1, 14, Color{ 0, 0, 0, 240 });
     DrawText(timerBuf, timerX - 1, timerY, 14, Color{ 0, 0, 0, 240 });
     DrawText(timerBuf, timerX, timerY + 1, 14, Color{ 0, 0, 0, 240 });
     DrawText(timerBuf, timerX, timerY, 14, timerColor);
 
-    // 5. BOTTOM-LEFT: FLOATING RELIC REPAIR PROGRESS
-    SpriteId relicSpr = SPR_ICON_BASKET;
-    if (stageId == 2 || stageId == 3) relicSpr = SPR_CENSER_GOLD;
-    else if (stageId == 4) relicSpr = SPR_SILVER_PITCHER;
-    else if (stageId == 5) relicSpr = SPR_OLIVE_WREATH;
-    else if (stageId == 6) relicSpr = SPR_SACRED_CHALICE;
-    else if (stageId == 7) relicSpr = SPR_BITTER_HERBS;
-    else if (stageId == 8) relicSpr = SPR_PASSOVER_MATZOT;
-    else if (stageId == 9) relicSpr = SPR_HOLY_GRAIL;
-    else if (stageId == 10) relicSpr = SPR_ROMAN_SCROLL;
-    else if (stageId == 11) relicSpr = SPR_CAESAR_SEAL;
-    else if (stageId == 12) relicSpr = SPR_PILATE_EWER;
+    // 5. BOTTOM-LEFT: FLOATING RELIC REPAIR PROGRESS (skip on Stage 13 single-board climax)
+    if (stageId != 13) {
+        SpriteId relicSpr = SPR_ICON_BASKET;
+        if (stageId == 2 || stageId == 3) relicSpr = SPR_CENSER_GOLD;
+        else if (stageId == 4) relicSpr = SPR_SILVER_PITCHER;
+        else if (stageId == 5) relicSpr = SPR_OLIVE_WREATH;
+        else if (stageId == 6) relicSpr = SPR_SACRED_CHALICE;
+        else if (stageId == 7) relicSpr = SPR_BITTER_HERBS;
+        else if (stageId == 8) relicSpr = SPR_PASSOVER_MATZOT;
+        else if (stageId == 9) relicSpr = SPR_HOLY_GRAIL;
+        else if (stageId == 10) relicSpr = SPR_ROMAN_SCROLL;
+        else if (stageId == 11) relicSpr = SPR_CAESAR_SEAL;
+        else if (stageId == 12) relicSpr = SPR_PILATE_EWER;
 
-    DrawDropShadow(14.0f, VIRTUAL_HEIGHT - 6.0f, 16.0f, 4.0f);
-    DrawSprite(relicSpr, 6.0f, VIRTUAL_HEIGHT - 20.0f);
+        float relicGlow = 0.5f + 0.5f * sinf(time * 4.5f);
+        DrawCircleGradient(14, VIRTUAL_HEIGHT - 12, 11.0f, ColorAlpha(COLOR_GOLD_BRIGHT, 0.28f + 0.18f * relicGlow), Color{ 255, 200, 40, 0 });
+        DrawDropShadow(14.0f, VIRTUAL_HEIGHT - 6.0f, 16.0f, 4.0f);
+        DrawSprite(relicSpr, 6.0f, VIRTUAL_HEIGHT - 20.0f);
 
-    char relBuf[16];
-    snprintf(relBuf, sizeof(relBuf), "%d/%d", collectedBaskets, totalBaskets);
-    Color relCol = (collectedBaskets >= totalBaskets) ? Color{ 80, 255, 130, 255 } : COLOR_ROMAN_GOLD;
-    DrawText(relBuf, 26, VIRTUAL_HEIGHT - 17, 10, Color{ 0, 0, 0, 220 });
-    DrawText(relBuf, 25, VIRTUAL_HEIGHT - 18, 10, relCol);
+        char relBuf[16];
+        snprintf(relBuf, sizeof(relBuf), "%d/%d", collectedBaskets, totalBaskets);
+        Color relCol = (collectedBaskets >= totalBaskets) ? Color{ 80, 255, 130, 255 } : COLOR_ROMAN_GOLD;
+        DrawText(relBuf, 26, VIRTUAL_HEIGHT - 17, 10, Color{ 0, 0, 0, 220 });
+        DrawText(relBuf, 25, VIRTUAL_HEIGHT - 18, 10, relCol);
+    }
 }
 
 void GraphicsManager::DrawSprite(SpriteId id, float x, float y, bool flipH, Color tint) {
@@ -4720,10 +4988,81 @@ void GraphicsManager::DrawTile(TileId id, float x, float y, Color tint) {
     Texture2D tex = s_tiles[id];
     if (tex.id == 0) return;
 
-    DrawTexture(tex, static_cast<int>(x), static_cast<int>(y), tint);
+    Rectangle src = { 0.0f, 0.0f, (float)tex.width, (float)tex.height };
+    Rectangle dst = { x, y, (float)TILE_SIZE, (float)TILE_SIZE };
+    DrawTexturePro(tex, src, dst, { 0.0f, 0.0f }, 0.0f, tint);
+
+    // Dynamic CPS-2 flickering flame & warm light halo on torches, braziers, lamps, and menorahs!
+    bool isFlameTile = (
+        id == TILE_OIL_LAMP ||
+        id == TILE_TEMPLE_MENORAH ||
+        id == TILE_TEMPLE_ALTAR ||
+        id == TILE_TEMPLE_INCENSE_BURNER ||
+        id == TILE_GOLGOTHA_BRAZIER ||
+        id == TILE_KIDRON_TORCH ||
+        id == TILE_GETHSEMANE_LANTERN ||
+        id == TILE_BAZAAR_LANTERN ||
+        id == TILE_CAIAPHAS_BRAZIER ||
+        id == TILE_CENACLE_CANDELABRA ||
+        id == TILE_DOLOROSA_TORCH_BRACKET ||
+        id == TILE_THRONE_CANDELABRA ||
+        id == TILE_SUMMIT_BRAZIER
+    );
+
+    if (isFlameTile) {
+        float t = static_cast<float>(GetTime());
+        float phase = x * 0.13f + y * 0.07f;
+        float flicker = 0.82f + 0.18f * sinf(t * 14.0f + phase) * cosf(t * 21.0f + phase * 1.7f);
+        float cx = x + TILE_SIZE * 0.5f;
+        float cy = y + 3.0f;
+
+        DrawCircleGradient(static_cast<int>(cx), static_cast<int>(cy), 16.0f * flicker,
+            Color{ 255, 195, 70, static_cast<unsigned char>(78 * flicker) },
+            Color{ 255, 95, 20, 0 });
+
+        if (s_ultraVfxFlame.id > 0) {
+            bool flip = (static_cast<int>((t + phase) * 9.0f) % 2 == 0);
+            float fw = 11.0f * flicker;
+            float fh = 13.0f * (0.9f + 0.15f * sinf(t * 18.0f + phase));
+            Rectangle fSrc = { 0.0f, 0.0f, (float)s_ultraVfxFlame.width * (flip ? -1.0f : 1.0f), (float)s_ultraVfxFlame.height };
+            Rectangle fDst = { cx - fw * 0.5f, cy - fh * 0.68f, fw, fh };
+            DrawTexturePro(s_ultraVfxFlame, fSrc, fDst, { 0.0f, 0.0f }, 0.0f, Color{ 255, 245, 215, 235 });
+        }
+    }
 }
 
 void GraphicsManager::DrawBonusStageBackground(float time) {
+    if (s_ultraBonusBg.id > 0) {
+        // Subtle living horizontal breath across the wide Galilee panorama
+        float maxCropShift = std::max(0.0f, (float)s_ultraBonusBg.width - (float)s_ultraBonusBg.height * ((float)VIRTUAL_WIDTH / (float)VIRTUAL_HEIGHT));
+        float cropW = (float)s_ultraBonusBg.width - maxCropShift * 0.35f;
+        float shiftX = (maxCropShift * 0.175f) + sinf(time * 0.25f) * (maxCropShift * 0.15f);
+        Rectangle src = { shiftX, 0.0f, cropW, (float)s_ultraBonusBg.height };
+        Rectangle dst = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT };
+        DrawTexturePro(s_ultraBonusBg, src, dst, { 0.0f, 0.0f }, 0.0f, WHITE);
+
+        // Animated golden sunset shimmer across the Sea of Galilee
+        for (int i = 0; i < 24; ++i) {
+            float wx = fmodf(32.0f + i * 11.7f + sinf(time * 1.4f + i) * 6.0f, (float)(VIRTUAL_WIDTH - 40)) + 20.0f;
+            float wy = 96.0f + (i % 6) * 5.2f;
+            float gl = 0.4f + 0.6f * sinf(time * 5.5f + i * 1.9f);
+            if (gl > 0.55f) {
+                float len = 3.0f + gl * 5.0f;
+                DrawLineEx({ wx - len * 0.5f, wy }, { wx + len * 0.5f, wy }, 0.8f, Color{ 255, 240, 150, static_cast<unsigned char>(gl * 170.0f) });
+            }
+        }
+
+        // Peaceful white doves gliding across the Galilean sky
+        for (int d = 0; d < 4; ++d) {
+            float dx = fmodf(time * (12.0f + d * 3.2f) + d * 85.0f, (float)(VIRTUAL_WIDTH + 40)) - 20.0f;
+            float dy = 28.0f + d * 9.0f + sinf(time * 2.2f + d * 1.7f) * 3.5f;
+            float wing = sinf(time * 9.0f + d * 2.1f) * 2.4f;
+            DrawLineEx({ dx - 2.8f, dy - wing }, { dx, dy }, 0.9f, Color{ 255, 250, 235, 215 });
+            DrawLineEx({ dx, dy }, { dx + 2.8f, dy - wing }, 0.9f, Color{ 255, 250, 235, 215 });
+        }
+        return;
+    }
+
     if (s_bgBonusSunset.id > 0) {
         DrawTexture(s_bgBonusSunset, 0, 0, WHITE);
     }
@@ -4733,6 +5072,189 @@ void GraphicsManager::DrawBonusStageBackground(float time) {
 }
 
 void GraphicsManager::DrawParallaxBackground(float cameraX, float time, int stageId) {
+    int clampedStage = std::clamp(stageId, 1, 13);
+    EnsureUltraStageBackgroundLoaded(clampedStage);
+    Texture2D ultraPano = s_ultraStageBg[clampedStage];
+
+    if (ultraPano.id > 0) {
+        // =========================================================================
+        // STAGE 13: GOLGOTHA SUMMIT SINGLE-BOARD ARENA (LOCKED 3-CROSS COMPOSITION)
+        // =========================================================================
+        if (clampedStage == 13) {
+            Rectangle src = { 0.0f, 0.0f, (float)ultraPano.width, (float)ultraPano.height };
+            Rectangle dst = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT };
+            DrawTexturePro(ultraPano, src, dst, { 0.0f, 0.0f }, 0.0f, WHITE);
+
+            // Rising volcanic/torch embers around Mount Calvary
+            for (int e = 0; e < 18; ++e) {
+                float ex = fmodf(e * 21.3f + sinf(time * 1.8f + e) * 14.0f + 320.0f, (float)VIRTUAL_WIDTH);
+                float ey = fmodf(224.0f - (time * (18.0f + (e % 5) * 4.0f) + e * 17.0f), 224.0f);
+                if (ey < 0.0f) ey += 224.0f;
+                unsigned char ea = static_cast<unsigned char>(130 + 90 * sinf(time * 6.0f + e));
+                DrawCircle(static_cast<int>(ex), static_cast<int>(ey), (e % 3 == 0) ? 1.1f : 0.7f, Color{ 255, 165, 55, ea });
+            }
+
+            Mission5Graphics::DrawRain(time, 0.72f);
+            return;
+        }
+
+        // =========================================================================
+        // STAGES 1 - 12: 5-LAYER MULTI-SPEED LONG-LOOP CPS-2 PARALLAX ENGINE
+        //   Layer 0 (0.04x + time): Celestial Sky Veil / Moonbeams / Crepuscular Rays
+        //   Layer 1 (0.14x):        Distant Atmospheric Horizon Ridge
+        //   Layer 2 (0.34x):        2752x768 Master CPS-2 Long-Loop Panorama (~803u loop!)
+        //   Layer 3 (0.68x):        Near-Midground Parallax Colonnade, Banners & Braziers
+        //   Layer 4 (1.24x):        Fast Foreground Accents (rendered in DrawForegroundParallaxAccents)
+        // =========================================================================
+        bool isNightStage = (clampedStage == 4 || clampedStage == 5 || clampedStage == 6 || clampedStage == 8 || clampedStage == 9);
+        bool isInterior   = (clampedStage == 2 || clampedStage == 8 || clampedStage == 9 || clampedStage == 11 || clampedStage == 12);
+
+        // --- LAYER 2 BASE: Seamless Ultra-Long 2752x768 CPS-2 Panorama (0.34x camera speed) ---
+        float panoAspect = (float)ultraPano.width / (float)ultraPano.height;
+        float panoWorldW = (float)VIRTUAL_HEIGHT * panoAspect; // ~802.7 logical units (= 4,013 HD pixels!)
+        float scroll2 = fmodf(cameraX * 0.34f, panoWorldW);
+        if (scroll2 < 0.0f) scroll2 += panoWorldW;
+        float startX2 = -scroll2;
+
+        Rectangle pSrc = { 0.0f, 0.0f, (float)ultraPano.width, (float)ultraPano.height };
+        for (float drawX = startX2; drawX < (float)VIRTUAL_WIDTH; drawX += panoWorldW) {
+            Rectangle pDst = { drawX, 0.0f, panoWorldW + 0.5f, (float)VIRTUAL_HEIGHT };
+            DrawTexturePro(ultraPano, pSrc, pDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+        }
+
+        // --- LAYER 0 OVERLAY (0.04x + time): Dynamic Celestial Sky Drift & Volumetric God-Rays ---
+        float skyShift = cameraX * 0.04f + time * 2.4f;
+        if (!isInterior) {
+            // Drifting translucent high-altitude cloud ribbons moving independently of architecture
+            for (int c = 0; c < 6; ++c) {
+                float cx = fmodf(c * 74.0f - skyShift * (0.7f + (c % 3) * 0.2f), 440.0f);
+                if (cx < -80.0f) cx += 440.0f;
+                float cy = 12.0f + (c % 3) * 11.0f + sinf(time * 0.5f + c) * 2.0f;
+                Color cloudTint = isNightStage ? Color{ 130, 155, 225, 22 } : Color{ 255, 225, 175, 26 };
+                DrawEllipse(static_cast<int>(cx), static_cast<int>(cy), 42.0f + (c % 2) * 14.0f, 6.5f, cloudTint);
+                DrawEllipse(static_cast<int>(cx + 16.0f), static_cast<int>(cy + 2.0f), 28.0f, 4.5f, cloudTint);
+            }
+        }
+
+        // Volumetric Diagonal Sunbeams / Moonbeams / Sanctuary Clerestory Light Shafts (0.08x parallax!)
+        for (int r = 0; r < 4; ++r) {
+            float rx = fmodf(55.0f + r * 95.0f - cameraX * 0.08f, 380.0f);
+            if (rx < -40.0f) rx += 380.0f;
+            float rayPulse = 0.55f + 0.45f * sinf(time * 1.3f + r * 1.7f);
+            Color rayCol = isNightStage
+                ? Color{ 135, 180, 255, static_cast<unsigned char>(18.0f * rayPulse) }
+                : Color{ 255, 230, 145, static_cast<unsigned char>(24.0f * rayPulse) };
+            Vector2 topA = { rx, 0.0f };
+            Vector2 botA = { rx + 44.0f, 185.0f };
+            DrawLineEx(topA, botA, 18.0f, rayCol);
+        }
+
+        // --- LAYER 1 (0.14x): Distant Horizon Atmospheric Haze & Silhouette Parallax ---
+        float hazeScroll = fmodf(cameraX * 0.14f, 320.0f);
+        if (hazeScroll < 0.0f) hazeScroll += 320.0f;
+        for (int h = 0; h < 5; ++h) {
+            float hx = fmodf(h * 82.0f - hazeScroll + time * 1.2f, 410.0f) - 45.0f;
+            float hy = 132.0f + (h % 2) * 14.0f;
+            Color hazeCol = isNightStage ? Color{ 45, 65, 115, 26 } : Color{ 255, 205, 140, 22 };
+            DrawEllipse(static_cast<int>(hx), static_cast<int>(hy), 54.0f, 9.0f, hazeCol);
+        }
+
+        // --- LAYER 3 (0.68x): Near-Midground Parallax Colonnade, Banners & Blazing Braziers ---
+        // Moves at 2x the speed of the 2752px panorama and slower than the 1.0x tile playfield!
+        float nearSpan = 168.0f; // Repeating architectural bay interval
+        float scroll3 = fmodf(cameraX * 0.68f, nearSpan);
+        if (scroll3 < 0.0f) scroll3 += nearSpan;
+
+        TileId colHead = TILE_COLUMN_HEAD;
+        TileId colMid  = TILE_COLUMN_MID;
+        TileId colBase = TILE_COLUMN_BASE;
+        TileId bannerT = TILE_SPQR_BANNER;
+        Color archTint = Color{ 195, 185, 205, 220 };
+
+        if (clampedStage == 2 || clampedStage == 8 || clampedStage == 11 || clampedStage == 12) {
+            colHead = TILE_TEMPLE_COLUMN_HEAD;
+            colMid  = TILE_TEMPLE_COLUMN_MID;
+            colBase = TILE_TEMPLE_COLUMN_BASE;
+            bannerT = (clampedStage == 12) ? TILE_THRONE_VELVET_CANOPY : TILE_TEMPLE_DRAPERY_PURPLE;
+            archTint = Color{ 215, 200, 225, 225 };
+        } else if (clampedStage == 4 || clampedStage == 5 || clampedStage == 6) {
+            archTint = Color{ 135, 155, 195, 210 };
+            bannerT = (clampedStage == 5) ? TILE_HEDGE_MID : TILE_AIR;
+        } else if (clampedStage == 7) {
+            bannerT = TILE_BAZAAR_AWNING_RED;
+            archTint = Color{ 225, 205, 185, 220 };
+        } else if (clampedStage == 9) {
+            colHead = TILE_CENACLE_BEAM_ARCH;
+            bannerT = TILE_TEMPLE_DRAPERY_PURPLE;
+            archTint = Color{ 205, 175, 150, 220 };
+        }
+
+        for (float bx = -scroll3 - nearSpan; bx < (float)VIRTUAL_WIDTH + nearSpan; bx += nearSpan) {
+            int bayIdx = static_cast<int>(floorf((bx + cameraX * 0.68f) / nearSpan + 0.5f));
+
+            // Near-midground fluted stone/marble column shaft behind platforms
+            if (clampedStage != 5 && clampedStage != 6) {
+                float colX = bx + 18.0f;
+                float topY = isInterior ? 18.0f : 56.0f;
+                float botY = 192.0f;
+
+                // Subtle drop shadow behind parallax pillar for 3D depth pop
+                DrawRectangle(static_cast<int>(colX + 13.0f), static_cast<int>(topY), 5, static_cast<int>(botY - topY), Color{ 8, 6, 14, 75 });
+
+                if (s_tiles[colHead].id > 0) {
+                    DrawTexturePro(s_tiles[colHead],
+                        { 0.0f, 0.0f, (float)s_tiles[colHead].width, (float)s_tiles[colHead].height },
+                        { colX, topY, 16.0f, 16.0f }, { 0.0f, 0.0f }, 0.0f, archTint);
+                }
+                if (s_tiles[colMid].id > 0) {
+                    for (float sy = topY + 16.0f; sy < botY - 16.0f; sy += 16.0f) {
+                        DrawTexturePro(s_tiles[colMid],
+                            { 0.0f, 0.0f, (float)s_tiles[colMid].width, (float)s_tiles[colMid].height },
+                            { colX, sy, 16.0f, 16.0f }, { 0.0f, 0.0f }, 0.0f, archTint);
+                    }
+                }
+                if (s_tiles[colBase].id > 0) {
+                    DrawTexturePro(s_tiles[colBase],
+                        { 0.0f, 0.0f, (float)s_tiles[colBase].width, (float)s_tiles[colBase].height },
+                        { colX, botY - 16.0f, 16.0f, 16.0f }, { 0.0f, 0.0f }, 0.0f, archTint);
+                }
+
+                // Swaying Roman Banner / Royal Drapery / Bazaar Awning hung on alternating bays
+                if (bannerT != TILE_AIR && s_tiles[bannerT].id > 0 && (std::abs(bayIdx) % 2 == 0)) {
+                    float sway = sinf(time * 2.4f + bayIdx * 1.3f) * 1.8f;
+                    float banY = topY + 18.0f;
+                    DrawTexturePro(s_tiles[bannerT],
+                        { 0.0f, 0.0f, (float)s_tiles[bannerT].width, (float)s_tiles[bannerT].height },
+                        { colX + sway - 1.0f, banY, 18.0f, 24.0f }, { 0.0f, 0.0f }, 0.0f, WHITE);
+                }
+            } else {
+                // Stage 5 & 6: Gnarled olive/cypress parallax silhouettes at 0.68x speed
+                float treeX = bx + 24.0f;
+                DrawRectangle(static_cast<int>(treeX + 4.0f), 86, 9, 108, Color{ 22, 28, 42, 165 });
+                DrawCircle(static_cast<int>(treeX + 8.0f), 78, 22.0f, Color{ 18, 38, 46, 155 });
+                DrawCircle(static_cast<int>(treeX - 4.0f), 86, 16.0f, Color{ 24, 48, 54, 145 });
+            }
+
+            // Hanging Wrought-Iron Brazier / Sanctuary Lamp mid-bay at 0.68x speed with live CPS-2 flame!
+            float lampX = bx + nearSpan * 0.56f;
+            float lampY = isInterior ? 68.0f : 98.0f;
+            DrawLineEx({ lampX, isInterior ? 0.0f : 56.0f }, { lampX, lampY }, 1.0f, Color{ 35, 30, 42, 190 });
+            DrawRectangle(static_cast<int>(lampX - 4.0f), static_cast<int>(lampY), 8, 4, Color{ 95, 72, 32, 230 });
+
+            float flk = 0.84f + 0.16f * sinf(time * 15.0f + bayIdx * 2.1f);
+            DrawCircleGradient(static_cast<int>(lampX), static_cast<int>(lampY - 2.0f), 18.0f * flk,
+                Color{ 255, 195, 75, static_cast<unsigned char>(72 * flk) },
+                Color{ 255, 90, 20, 0 });
+            if (s_ultraVfxFlame.id > 0) {
+                bool flipF = (static_cast<int>((time + bayIdx * 0.3f) * 9.0f) % 2 == 0);
+                Rectangle fSrc = { 0.0f, 0.0f, (float)s_ultraVfxFlame.width * (flipF ? -1.0f : 1.0f), (float)s_ultraVfxFlame.height };
+                Rectangle fDst = { lampX - 5.0f * flk, lampY - 11.0f * flk, 10.0f * flk, 12.0f * flk };
+                DrawTexturePro(s_ultraVfxFlame, fSrc, fDst, { 0.0f, 0.0f }, 0.0f, Color{ 255, 245, 210, 230 });
+            }
+        }
+        return;
+    }
+
     if (stageId == 2) {
         // --- STAGE 2: INSIDE THE TEMPLE OF JERUSALEM ---
         float sX = -fmodf(cameraX * 0.15f, (float)s_bgTempleSanctuary.width);
@@ -4952,6 +5474,13 @@ void GraphicsManager::DrawMeleeSlashEffect(float x, float y, bool flipH, float p
 }
 
 void GraphicsManager::DrawSpark(float x, float y, float radius, Color color) {
+    if (s_ultraVfxSpark.id > 0 && radius >= 2.0f) {
+        float sz = radius * 4.4f;
+        float rot = (x * 13.0f + y * 7.0f);
+        Rectangle src = { 0.0f, 0.0f, (float)s_ultraVfxSpark.width, (float)s_ultraVfxSpark.height };
+        Rectangle dst = { x, y, sz, sz };
+        DrawTexturePro(s_ultraVfxSpark, src, dst, { sz * 0.5f, sz * 0.5f }, rot, color);
+    }
     DrawCircle(static_cast<int>(x), static_cast<int>(y), radius, color);
 }
 
@@ -5079,41 +5608,254 @@ void GraphicsManager::DrawFinishHimBanner(float time, float alpha) {
     if (alpha <= 0.0f) return;
 
     float a = std::clamp(alpha, 0.0f, 1.0f);
-    unsigned char bgAlpha = static_cast<unsigned char>(a * 220.0f);
+    unsigned char bgAlpha = static_cast<unsigned char>(a * 230.0f);
     unsigned char textAlpha = static_cast<unsigned char>(a * 255.0f);
 
-    const char* text = "FINISH HIM!";
+    const char* text = "SMITE HIM!!";
+    const char* subText = "DELIVER DIVINE JUDGMENT!";
     int fontSize = 20;
     int tw = MeasureText(text, fontSize);
-    int bw = tw + 40;
-    int bh = 32;
+    int stw = MeasureText(subText, 10);
+    int bw = std::max(tw + 44, stw + 28);
+    int bh = 38;
     int bx = (VIRTUAL_WIDTH - bw) / 2;
-    int by = 60;
+    int by = 48;
 
-    // Dramatic pulsing border
-    float pulse = 0.85f + 0.15f * sinf(time * 14.0f);
+    float pulse = 0.85f + 0.15f * sinf(time * 16.0f);
     Color goldBorder = ColorAlpha(COLOR_GOLD_BRIGHT, a * pulse);
     Color crimsonBorder = ColorAlpha(COLOR_ROMAN_CRIMSON, a);
 
-    // Beveled background box
-    DrawRectangle(bx, by, bw, bh, Color{ 15, 8, 14, bgAlpha });
+    // CPS-2 Slashed Speed-Line Backdrop
+    DrawRectangleGradientH(bx - 12, by + 6, bw + 24, bh - 12, Color{ 180, 20, 30, 0 }, Color{ 255, 215, 60, static_cast<unsigned char>(90 * a) });
+    DrawRectangle(bx, by, bw, bh, Color{ 16, 8, 18, bgAlpha });
     DrawRectangleLines(bx - 1, by - 1, bw + 2, bh + 2, crimsonBorder);
     DrawRectangleLines(bx - 3, by - 3, bw + 6, bh + 6, goldBorder);
 
-    // Corner Roman studs
+    // Corner Gold Studs
     DrawRectangle(bx - 4, by - 4, 3, 3, COLOR_GOLD_BRIGHT);
     DrawRectangle(bx + bw + 1, by - 4, 3, 3, COLOR_GOLD_BRIGHT);
     DrawRectangle(bx - 4, by + bh + 1, 3, 3, COLOR_GOLD_BRIGHT);
     DrawRectangle(bx + bw + 1, by + bh + 1, 3, 3, COLOR_GOLD_BRIGHT);
 
-    // Text with deep drop shadow
     int tx = (VIRTUAL_WIDTH - tw) / 2;
-    int ty = by + 6;
+    int ty = by + 4;
     DrawText(text, tx + 2, ty + 2, fontSize, Color{ 0, 0, 0, textAlpha });
-    DrawText(text, tx + 1, ty + 1, fontSize, Color{ 120, 15, 20, textAlpha });
-    // Blinking golden text
-    bool blink = (static_cast<int>(time * 8.0f) % 2 == 0);
-    DrawText(text, tx, ty, fontSize, blink ? COLOR_GOLD_BRIGHT : Color{ 255, 245, 180, textAlpha });
+    DrawText(text, tx + 1, ty + 1, fontSize, Color{ 150, 15, 25, textAlpha });
+    bool blink = (static_cast<int>(time * 10.0f) % 2 == 0);
+    DrawText(text, tx, ty, fontSize, blink ? COLOR_GOLD_BRIGHT : Color{ 255, 250, 200, textAlpha });
+
+    int stx = (VIRTUAL_WIDTH - stw) / 2;
+    DrawText(subText, stx + 1, by + 26, 10, Color{ 0, 0, 0, textAlpha });
+    DrawText(subText, stx, by + 25, 10, Color{ 115, 235, 255, textAlpha });
+}
+
+void GraphicsManager::DrawDivineWrathHyperCutIn(float timer) {
+    // Player WRATH_DURATION is 1.20f (counts down from 1.20f -> 0.0f)
+    if (timer <= 0.0f) return;
+    float elapsed = std::clamp(1.20f - timer, 0.0f, 1.20f);
+    float t = static_cast<float>(GetTime());
+
+    // Phase 1 (0.00s - 0.65s): CPS-2 Hyper Combo Diagonal Portrait Cut-In Banner!
+    if (elapsed < 0.68f) {
+        float cutAlpha = (elapsed < 0.10f) ? (elapsed / 0.10f) : ((elapsed > 0.52f) ? (1.0f - (elapsed - 0.52f) / 0.16f) : 1.0f);
+        cutAlpha = std::clamp(cutAlpha, 0.0f, 1.0f);
+        unsigned char bandA = static_cast<unsigned char>(215.0f * cutAlpha);
+
+        int bandY = 42;
+        int bandH = 54;
+        DrawRectangleGradientH(0, bandY, VIRTUAL_WIDTH, bandH,
+            Color{ 12, 38, 125, bandA },
+            Color{ 185, 115, 15, bandA });
+        DrawLineEx({ 0.0f, (float)bandY }, { (float)VIRTUAL_WIDTH, (float)bandY }, 2.0f, ColorAlpha(COLOR_GOLD_BRIGHT, cutAlpha));
+        DrawLineEx({ 0.0f, (float)(bandY + bandH) }, { (float)VIRTUAL_WIDTH, (float)(bandY + bandH) }, 2.0f, ColorAlpha(WHITE, cutAlpha));
+
+        // High-speed anime/CPS-2 horizontal speed streaks
+        for (int s = 0; s < 14; ++s) {
+            float sx = fmodf(t * (540.0f + s * 45.0f) + s * 37.0f, 380.0f) - 60.0f;
+            float sy = (float)bandY + 4.0f + (s * 4) % (bandH - 6);
+            float slen = 28.0f + (s % 4) * 18.0f;
+            DrawLineEx({ sx, sy }, { sx + slen, sy }, 1.2f, Color{ 255, 250, 195, static_cast<unsigned char>(195 * cutAlpha) });
+        }
+
+        // Sliding Hero Portrait on Left
+        float slideX = (elapsed < 0.12f) ? (-48.0f + (elapsed / 0.12f) * 58.0f) : 10.0f;
+        if (s_ultraPortraitJesus.id > 0) {
+            DrawCircleGradient(static_cast<int>(slideX + 25.0f), bandY + bandH / 2, 28.0f,
+                ColorAlpha(COLOR_GOLD_BRIGHT, 0.75f * cutAlpha), Color{ 255, 200, 50, 0 });
+            Rectangle pSrc = { 0.0f, 0.0f, (float)s_ultraPortraitJesus.width, (float)s_ultraPortraitJesus.height };
+            Rectangle pDst = { slideX, (float)(bandY + 2), 50.0f, 50.0f };
+            DrawTexturePro(s_ultraPortraitJesus, pSrc, pDst, { 0.0f, 0.0f }, 0.0f, ColorAlpha(WHITE, cutAlpha));
+            DrawRectangleLinesEx(pDst, 1.2f, ColorAlpha(COLOR_GOLD_BRIGHT, cutAlpha));
+        }
+
+        const char* line1 = "DIVINE HYPER MIRACLE!!";
+        const char* line2 = "WRATH OF THE ALMIGHTY!";
+        DrawText(line1, 69, bandY + 11, 10, Color{ 0, 0, 0, static_cast<unsigned char>(230 * cutAlpha) });
+        DrawText(line1, 68, bandY + 10, 10, ColorAlpha(Color{ 120, 240, 255, 255 }, cutAlpha));
+
+        DrawText(line2, 70, bandY + 26, 16, Color{ 0, 0, 0, static_cast<unsigned char>(240 * cutAlpha) });
+        bool flash = (static_cast<int>(t * 18.0f) % 2 == 0);
+        DrawText(line2, 68, bandY + 24, 16, ColorAlpha(flash ? COLOR_GOLD_BRIGHT : WHITE, cutAlpha));
+    }
+
+    // Phase 2 (0.35s - 1.18s): Colossal Blazing Lion of Judah Charging Across Screen!
+    if (elapsed >= 0.32f && s_sprites[SPR_LION_OF_JUDAH].id > 0) {
+        float chargeP = std::clamp((elapsed - 0.32f) / 0.82f, 0.0f, 1.0f);
+        float lionX = -95.0f + chargeP * (VIRTUAL_WIDTH + 190.0f);
+        float lionY = 78.0f + sinf(chargeP * 12.0f) * 5.0f;
+        Texture2D lionTex = s_sprites[SPR_LION_OF_JUDAH];
+        Rectangle lSrc = { 0.0f, 0.0f, (float)lionTex.width, (float)lionTex.height };
+
+        // 3 Golden CPS-2 Afterimage Trails
+        for (int tr = 3; tr >= 1; --tr) {
+            Rectangle trDst = { lionX - tr * 18.0f, lionY + sinf((chargeP - tr * 0.05f) * 12.0f) * 4.0f, 88.0f, 68.0f };
+            Color trCol = (tr % 2 == 0) ? Color{ 80, 210, 255, static_cast<unsigned char>(110 / tr) }
+                                        : Color{ 255, 200, 50, static_cast<unsigned char>(140 / tr) };
+            DrawTexturePro(lionTex, lSrc, trDst, { 0.0f, 0.0f }, 0.0f, trCol);
+        }
+
+        DrawCircleGradient(static_cast<int>(lionX + 44.0f), static_cast<int>(lionY + 34.0f), 46.0f,
+            Color{ 255, 235, 110, 130 }, Color{ 255, 160, 20, 0 });
+        Rectangle lDst = { lionX, lionY, 88.0f, 68.0f };
+        DrawTexturePro(lionTex, lSrc, lDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+    }
+}
+
+void GraphicsManager::DrawDivineJudgmentFinisher(float bossScreenX, float bossScreenY, int stageId, float timer) {
+    // timer counts down from 2.20f -> 0.0f when a boss is smitten!
+    if (timer <= 0.0f) return;
+    float totalDur = 2.20f;
+    float elapsed = std::clamp(totalDur - timer, 0.0f, totalDur);
+    float fade = (timer < 0.35f) ? (timer / 0.35f) : 1.0f;
+    fade = std::clamp(fade, 0.0f, 1.0f);
+    float t = static_cast<float>(GetTime());
+
+    float cx = std::clamp(bossScreenX, 48.0f, (float)VIRTUAL_WIDTH - 48.0f);
+    float cy = std::clamp(bossScreenY, 64.0f, (float)VIRTUAL_HEIGHT - 36.0f);
+
+    // 1. Blinding Cross-Shaped Pillar of Heavenly Light on Boss!
+    float beamScale = (elapsed < 0.20f) ? (elapsed / 0.20f) : 1.0f;
+    int vBeamW = static_cast<int>(38.0f * beamScale * (0.9f + 0.1f * sinf(t * 24.0f)));
+    DrawRectangle(static_cast<int>(cx - vBeamW), 0, vBeamW * 2, VIRTUAL_HEIGHT, Color{ 255, 215, 70, static_cast<unsigned char>(85 * fade) });
+    DrawRectangle(static_cast<int>(cx - vBeamW / 2), 0, vBeamW, VIRTUAL_HEIGHT, Color{ 255, 245, 175, static_cast<unsigned char>(155 * fade) });
+    DrawRectangle(static_cast<int>(cx - 5), 0, 10, VIRTUAL_HEIGHT, Color{ 255, 255, 255, static_cast<unsigned char>(230 * fade) });
+
+    // Horizontal Crossbar of Light
+    int crossY = static_cast<int>(cy - 26.0f);
+    DrawRectangle(static_cast<int>(cx - 46.0f * beamScale), crossY - 6, static_cast<int>(92.0f * beamScale), 12, Color{ 255, 235, 130, static_cast<unsigned char>(150 * fade) });
+    DrawRectangle(static_cast<int>(cx - 38.0f * beamScale), crossY - 2, static_cast<int>(76.0f * beamScale), 4, Color{ 255, 255, 255, static_cast<unsigned char>(225 * fade) });
+
+    // 2. Descending Golden Scales of Truth Prop above Boss!
+    if (s_ultraPropScales.id > 0) {
+        float dropP = std::min(1.0f, elapsed / 0.32f);
+        float scalesY = -36.0f + dropP * (cy - 54.0f + 36.0f) + sinf(t * 7.0f) * 2.5f;
+        float tilt = sinf(elapsed * 9.0f) * (1.0f - dropP * 0.6f) * 14.0f;
+        DrawCircleGradient(static_cast<int>(cx), static_cast<int>(scalesY + 18.0f), 26.0f,
+            Color{ 255, 235, 120, static_cast<unsigned char>(150 * fade) }, Color{ 255, 180, 30, 0 });
+        Rectangle sSrc = { 0.0f, 0.0f, (float)s_ultraPropScales.width, (float)s_ultraPropScales.height };
+        Rectangle sDst = { cx, scalesY + 18.0f, 40.0f, 38.0f };
+        DrawTexturePro(s_ultraPropScales, sSrc, sDst, { 20.0f, 19.0f }, tilt, ColorAlpha(WHITE, fade));
+    }
+
+    // 3. Exploding CPS-2 Star Sparks Ring
+    for (int i = 0; i < 8; ++i) {
+        float ang = i * (3.14159f * 0.25f) + elapsed * 3.2f;
+        float rad = 14.0f + elapsed * 34.0f;
+        if (rad < 72.0f) {
+            DrawSpark(cx + cosf(ang) * rad, cy - 12.0f + sinf(ang) * rad * 0.65f, 3.2f * fade, ColorAlpha(COLOR_GOLD_BRIGHT, fade));
+        }
+    }
+
+    // 4. Tongue-in-Cheek Stage-Specific Judgment Stamp Banner!
+    const char* quip = "DIVINE JUDGMENT!!";
+    const char* sub  = "SINS FORGIVEN!!  +10,000";
+    switch (stageId) {
+        case 1:  quip = "PAX ROMANA DENIED!!";     sub = "SINS FORGIVEN!!  +10,000"; break;
+        case 2:  quip = "TABLES: TURNED!!";        sub = "TEMPLE AUDITED!!  +10,000"; break;
+        case 3:  quip = "CITADEL CLEANSED!!";      sub = "SINS FORGIVEN!!  +10,000"; break;
+        case 4:  quip = "RAVINE REDEEMED!!";       sub = "TORCHES EXTINGUISHED! +10,000"; break;
+        case 5:  quip = "HEDGES TRIMMED!!";        sub = "SINS FORGIVEN!!  +10,000"; break;
+        case 6:  quip = "IMPOSTOR EXORCISED!!";    sub = "THERE CAN BE ONLY ONE! +10,000"; break;
+        case 7:  quip = "TABLES: TURNED!!";        sub = "NO REFUNDS IN JUDEA! +10,000"; break;
+        case 8:  quip = "SANHEDRIN OVERRULED!!";   sub = "DIVINE JUDGMENT!! +10,000"; break;
+        case 9:  quip = "30 SILVER REFUNDED!!";    sub = "CHECK PLEASE!!  +10,000"; break;
+        case 10: quip = "PERMIT REVOKED!!";        sub = "SINS FORGIVEN!!  +10,000"; break;
+        case 11: quip = "OBJECTION SUSTAINED!!";   sub = "CASE DISMISSED!! +10,000"; break;
+        case 12: quip = "HANDS STILL DIRTY!!";     sub = "SUPREME APPEAL WON! +10,000"; break;
+        case 13: quip = "KINGDOM COME!!";          sub = "ULTIMATE REDEMPTION! +25,000"; break;
+        default: break;
+    }
+
+    int qFont = 16;
+    int qw = MeasureText(quip, qFont);
+    int sw = MeasureText(sub, 10);
+    int boxW = std::max(qw + 26, sw + 22);
+    int boxH = 34;
+    int boxX = (VIRTUAL_WIDTH - boxW) / 2;
+    int boxY = 30;
+
+    DrawRectangle(boxX, boxY, boxW, boxH, Color{ 18, 10, 24, static_cast<unsigned char>(235 * fade) });
+    DrawRectangleLines(boxX - 1, boxY - 1, boxW + 2, boxH + 2, ColorAlpha(COLOR_ROMAN_CRIMSON, fade));
+    DrawRectangleLines(boxX - 2, boxY - 2, boxW + 4, boxH + 4, ColorAlpha(COLOR_GOLD_BRIGHT, fade));
+
+    int qx = (VIRTUAL_WIDTH - qw) / 2;
+    DrawText(quip, qx + 1, boxY + 5, qFont, Color{ 0, 0, 0, static_cast<unsigned char>(245 * fade) });
+    bool flash = (static_cast<int>(t * 14.0f) % 2 == 0);
+    DrawText(quip, qx, boxY + 4, qFont, ColorAlpha(flash ? COLOR_GOLD_BRIGHT : WHITE, fade));
+
+    int sx = (VIRTUAL_WIDTH - sw) / 2;
+    DrawText(sub, sx + 1, boxY + 22, 10, Color{ 0, 0, 0, static_cast<unsigned char>(235 * fade) });
+    DrawText(sub, sx, boxY + 21, 10, ColorAlpha(Color{ 110, 255, 165, 255 }, fade));
+}
+
+void GraphicsManager::DrawForegroundParallaxAccents(float cameraX, float time, int stageId) {
+    // =========================================================================
+    // LAYER 4 (1.24x CAMERA SPEED): FAST-PASSING FOREGROUND DEPTH & PARTICLES
+    // =========================================================================
+    int stg = std::clamp(stageId, 1, 13);
+    bool isNight = (stg == 4 || stg == 5 || stg == 6 || stg == 8 || stg == 9 || stg == 13);
+
+    // 1. Fast-scrolling low ground mist / incense / dust ribbons along bottom edge (1.18x)
+    for (int m = 0; m < 7; ++m) {
+        float mx = fmodf(m * 68.0f - (cameraX * 1.18f + time * 7.5f), 460.0f);
+        if (mx < -70.0f) mx += 460.0f;
+        float my = (float)VIRTUAL_HEIGHT - 8.0f + sinf(time * 1.6f + m) * 3.0f;
+        Color mistCol = isNight ? Color{ 115, 145, 215, 22 } : Color{ 255, 225, 165, 20 };
+        DrawEllipse(static_cast<int>(mx), static_cast<int>(my), 46.0f, 6.5f, mistCol);
+    }
+
+    // 2. Sparse out-of-focus dark foreground pillar silhouettes rushing past at 1.28x (skip on Stage 13)
+    if (stg != 13) {
+        float fgSpan = 420.0f;
+        float fgScroll = fmodf(cameraX * 1.28f, fgSpan);
+        if (fgScroll < 0.0f) fgScroll += fgSpan;
+        float pilX = -fgScroll + 360.0f;
+        if (pilX > -32.0f && pilX < (float)VIRTUAL_WIDTH + 8.0f) {
+            DrawRectangle(static_cast<int>(pilX), 0, 14, VIRTUAL_HEIGHT, Color{ 6, 4, 12, 68 });
+            DrawRectangle(static_cast<int>(pilX + 14.0f), 0, 4, VIRTUAL_HEIGHT, Color{ 18, 14, 28, 36 });
+        }
+    }
+
+    // 3. Stage-themed floating foreground motes (1.24x parallax)
+    for (int p = 0; p < 12; ++p) {
+        float px = fmodf(p * 37.0f - (cameraX * 1.24f + time * (10.0f + (p % 4) * 3.0f)), 380.0f);
+        if (px < -20.0f) px += 380.0f;
+        float py = fmodf(195.0f - time * (6.0f + (p % 3) * 3.5f) + p * 23.0f, 205.0f) + 10.0f;
+        if (py < 10.0f) py += 205.0f;
+
+        Color pCol = Color{ 255, 230, 140, 95 }; // Golden Judean dust / incense spark
+        float r = (p % 3 == 0) ? 1.1f : 0.75f;
+        if (stg == 5 || stg == 6) {
+            // Drifting silver-green olive leaves in Gethsemane / Cypress Maze
+            pCol = Color{ 150, 215, 165, 115 };
+            DrawEllipse(static_cast<int>(px), static_cast<int>(py), 1.8f, 0.8f, pCol);
+            continue;
+        } else if (stg == 3 || stg == 4 || stg == 13) {
+            // Glowing brazier embers
+            pCol = Color{ 255, 155, 45, 135 };
+        }
+        DrawCircle(static_cast<int>(px), static_cast<int>(py), r, pCol);
+    }
 }
 
 void GraphicsManager::DrawRainbow(float alpha, float time) {

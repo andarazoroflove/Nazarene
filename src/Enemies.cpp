@@ -3405,16 +3405,28 @@ void EnemyManager::Update(float dt, const Vector2& playerPos, Level& level, bool
 
     // 2. Handle Divine Wrath Board Wipe
     if (triggerWrathWipe) {
+        // Vaporize all enemy projectiles on screen in holy light!
+        m_arrows.clear();
+        m_daggers.clear();
+        m_darkProjectiles.clear();
+        m_silverCoins.clear();
+        m_bloodShockwaves.clear();
+        m_waterDroplets.clear();
+        m_stylusBlades.clear();
+        m_shoutWaves.clear();
+
         for (auto& enemy : m_enemies) {
             if (enemy.IsActive() && !enemy.IsDefeated()) {
                 // If standard enemy on screen, eliminate!
                 if (!enemy.IsBoss()) {
                     enemy.OnHit(99, true, true);
-                    SpawnExplosion(enemy.GetPosition(), COLOR_ROMAN_CRIMSON);
+                    SpawnExplosion(enemy.GetPosition(), COLOR_GOLD_BRIGHT);
+                    SpawnExplosion(Vector2{ enemy.GetPosition().x + 8.0f, enemy.GetPosition().y - 6.0f }, COLOR_ROMAN_CRIMSON);
                 } else {
                     // Boss takes 4 pips damage from Wrath
                     enemy.OnHit(4, true, true);
-                    SpawnExplosion(enemy.GetPosition(), COLOR_ROMAN_GOLD);
+                    SpawnExplosion(enemy.GetPosition(), COLOR_GOLD_BRIGHT);
+                    SpawnSpark(Vector2{ enemy.GetPosition().x + 12.0f, enemy.GetPosition().y + 12.0f }, WHITE);
                 }
             }
         }
@@ -4050,11 +4062,15 @@ void EnemyManager::Draw() {
         }
     }
 
-    // Draw particles
+    // Draw CPS-2 starburst particles
     for (const auto& p : m_particles) {
-        float alpha = p.life / p.maxLife;
+        float alpha = std::clamp(p.life / p.maxLife, 0.0f, 1.0f);
         Color c = p.color;
         c.a = static_cast<unsigned char>(alpha * 255);
-        DrawRectangle(static_cast<int>(p.position.x), static_cast<int>(p.position.y), 2, 2, c);
+        if (alpha > 0.52f) {
+            GraphicsManager::DrawSpark(p.position.x, p.position.y, 2.1f * alpha, c);
+        } else {
+            DrawRectangle(static_cast<int>(p.position.x), static_cast<int>(p.position.y), 2, 2, c);
+        }
     }
 }

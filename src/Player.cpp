@@ -130,6 +130,7 @@ void Player::Resurrect(bool inBossArena, float bossArenaX) {
         m_position = { 32.0f, GROUND_Y - 30.0f };
         m_facingLeft = false;
     }
+    AudioManager::PlaySfx(SFX_VOICE_RISEN);
 }
 
 void Player::FireNail(bool crouch) {
@@ -167,6 +168,7 @@ void Player::StartDivineWrath() {
     m_velocity = { 0.0f, 0.0f };
 
     AudioManager::PlaySfx(SFX_HOLY_BEAM);
+    AudioManager::PlaySfx(SFX_VOICE_WRATH_ALMIGHTY);
 }
 
 bool Player::IsWrathScreenFrozen() const {
@@ -180,6 +182,7 @@ void Player::UpdateWrath(float dt) {
     // Phase 2 (0.5s - 1.0s): Lion transformation and roar
     if (m_wrathTimer >= 0.5f && m_wrathTimer - dt < 0.5f) {
         AudioManager::PlaySfx(SFX_LION_ROAR);
+        AudioManager::PlaySfx(SFX_VOICE_LION_JUDAH);
     }
 
     // Phase 3 (1.0s): Full white screen flash & board wipe trigger

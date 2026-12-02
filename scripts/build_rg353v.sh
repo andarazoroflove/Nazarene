@@ -16,11 +16,14 @@ echo " Workspace: $WS_DIR"
 echo "========================================================================"
 
 # 1. Sync assets into dist directory
-echo "[1/4] Syncing assets into dist_rg353v/ports/Nazarene/assets..."
+echo "[1/4] Syncing ULTRA assets into dist_rg353v/ports/Nazarene/assets..."
 mkdir -p "$WS_DIR/dist_rg353v/ports/Nazarene/assets"
-cp -ru "$WS_DIR/assets/"* "$WS_DIR/dist_rg353v/ports/Nazarene/assets/"
+cp -rf "$WS_DIR/assets/"* "$WS_DIR/dist_rg353v/ports/Nazarene/assets/"
 if [ -f "$WS_DIR/title.jpg" ]; then
-    cp -u "$WS_DIR/title.jpg" "$WS_DIR/dist_rg353v/ports/Nazarene/"
+    cp -f "$WS_DIR/title.jpg" "$WS_DIR/dist_rg353v/ports/Nazarene/"
+fi
+if [ -f "$WS_DIR/assets/title.png" ]; then
+    cp -f "$WS_DIR/assets/title.png" "$WS_DIR/dist_rg353v/ports/Nazarene/"
 fi
 
 # 2. Run compilation inside eo-rg353v-builder docker container
@@ -40,13 +43,14 @@ if [ ! -f "$BIN" ]; then
 fi
 
 # 4. Create release archive
-echo "[4/4] Packaging Nazarene-v5.0-anbernic-rg353v.zip..."
+echo "[4/4] Packaging Nazarene-Ultra-anbernic-rg353v.zip..."
+rm -f "$WS_DIR/Nazarene-Ultra-anbernic-rg353v.zip"
 cd "$WS_DIR/dist_rg353v"
-zip -r -q "$WS_DIR/Nazarene-v5.0-anbernic-rg353v.zip" ports
+zip -r -q "$WS_DIR/Nazarene-Ultra-anbernic-rg353v.zip" ports
 
 echo "========================================================================"
 echo " BUILD SUCCESSFUL!"
-echo " Output archive: $WS_DIR/Nazarene-v5.0-anbernic-rg353v.zip"
-ls -lh "$WS_DIR/Nazarene-v5.0-anbernic-rg353v.zip"
+echo " Output archive: $WS_DIR/Nazarene-Ultra-anbernic-rg353v.zip"
+ls -lh "$WS_DIR/Nazarene-Ultra-anbernic-rg353v.zip"
 echo "========================================================================"
 

@@ -2,11 +2,20 @@
 
 #include "raylib.h"
 
-// Screen and Display Constants
+// Screen and Display Constants (Logical 320x224 Gameplay Grid + CPS-2 Ultra HD Supersampling!)
 constexpr int VIRTUAL_WIDTH = 320;
 constexpr int VIRTUAL_HEIGHT = 224;
+#if defined(GRAPHICS_API_OPENGL_ES2) || defined(__aarch64__)
+constexpr int ULTRA_RENDER_SCALE = 2; // 640x448 supersampled for Anbernic RG-353V 640x480 IPS @ 60fps
+constexpr int WINDOW_WIDTH = 640;
+constexpr int WINDOW_HEIGHT = 480;
+#else
+constexpr int ULTRA_RENDER_SCALE = 5; // 1600x1120 CPS-2 HD Supersampled Render Target (Executive Order Turbo standard)
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 896;
+#endif
+constexpr int ULTRA_INTERNAL_WIDTH = VIRTUAL_WIDTH * ULTRA_RENDER_SCALE;
+constexpr int ULTRA_INTERNAL_HEIGHT = VIRTUAL_HEIGHT * ULTRA_RENDER_SCALE;
 constexpr int TARGET_FPS = 60;
 
 // Tile and Level Metrics

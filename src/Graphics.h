@@ -449,7 +449,7 @@ public:
     static void DrawDivineAscensionBeam(float jesusX, float beamIntensity, float cloudsPartAmount, float time);
     static void DrawFinishHimBanner(float time, float alpha);
     static void DrawDivineJudgmentFinisher(float bossScreenX, float bossScreenY, int stageId, float timer);
-    static void DrawDivineWrathHyperCutIn(float timer);
+    static void DrawDivineWrathHyperCutIn(float originScreenX, float originScreenY, bool facingLeft, float timer);
     static void DrawStageIntroBanner(int missionNumber, int areaNumber, int stageId, float timer);
     static void DrawForegroundParallaxAccents(float cameraX, float time, int stageId);
     static void DrawRainbow(float alpha, float time);

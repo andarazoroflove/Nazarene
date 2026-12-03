@@ -57,8 +57,8 @@ public:
     Rectangle GetHurtbox() const;
     PlayerState GetState() const { return m_state; }
     bool IsFacingLeft() const { return m_facingLeft; }
-    bool IsInvulnerable() const { return m_invulnerableTimer > 0.0f; }
-    bool IsWrathActive() const { return m_state == PlayerState::DIVINE_WRATH; }
+    bool IsInvulnerable() const { return m_invulnerableTimer > 0.0f || m_wrathEffectActive; }
+    bool IsWrathActive() const { return m_wrathEffectActive; }
     bool HasWrathAvailable() const { return m_wrathAvailable; }
     int GetHp() const { return m_hp; }
     int GetEffectiveMaxHp() const { return PLAYER_MAX_HP - m_shatteredHearts; }
@@ -73,9 +73,11 @@ public:
     void SetPosition(Vector2 pos) { m_position = pos; m_velocity = { 0, 0 }; }
     void SetFacingLeft(bool facingLeft) { m_facingLeft = facingLeft; }
 
-    // Wrath sequence queries
+    // Wrath sequence queries (real-time non-pausing explosive Lion of Judah!)
     bool IsWrathScreenFrozen() const;
-    float GetWrathRemainingTimer() const { return (m_state == PlayerState::DIVINE_WRATH) ? (1.25f - m_wrathTimer) : 0.0f; }
+    float GetWrathRemainingTimer() const { return m_wrathEffectActive ? (1.10f - m_wrathTimer) : 0.0f; }
+    Vector2 GetWrathOrigin() const { return m_wrathOrigin; }
+    bool IsWrathFacingLeft() const { return m_wrathFacingLeft; }
     bool ShouldTriggerWrathBoardClear() const { return m_wrathTriggeredWipe; }
     void ClearWrathBoardClearTrigger() { m_wrathTriggeredWipe = false; }
     float GetScreenFlashAlpha() const { return m_screenFlashAlpha; }
@@ -108,7 +110,12 @@ private:
     float m_invulnerableTimer;
     bool m_wrathAvailable;
 
-    // Divine Wrath timing
+    // Divine Wrath timing (real-time non-blocking)
+    bool m_wrathEffectActive = false;
+    bool m_wrathFirstWaveDone = false;
+    bool m_wrathSecondWaveDone = false;
+    Vector2 m_wrathOrigin = { 0.0f, 0.0f };
+    bool m_wrathFacingLeft = false;
     float m_wrathTimer;
     bool m_wrathTriggeredWipe;
     float m_screenFlashAlpha;

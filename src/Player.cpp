@@ -30,6 +30,11 @@ void Player::Reset(bool resetLives) {
 
     m_invulnerableTimer = 0.0f;
     m_wrathAvailable = true;
+    m_wrathEffectActive = false;
+    m_wrathFirstWaveDone = false;
+    m_wrathSecondWaveDone = false;
+    m_wrathOrigin = { 0.0f, 0.0f };
+    m_wrathFacingLeft = false;
     m_wrathTimer = 0.0f;
     m_wrathTriggeredWipe = false;
     m_screenFlashAlpha = 0.0f;
@@ -50,7 +55,7 @@ Rectangle Player::GetHurtbox() const {
 }
 
 void Player::TakeDamage(int damage, bool inBossFight) {
-    if (m_invulnerableTimer > 0.0f || m_state == PlayerState::DIVINE_WRATH || m_state == PlayerState::DEAD) {
+    if (m_invulnerableTimer > 0.0f || m_wrathEffectActive || m_state == PlayerState::DIVINE_WRATH || m_state == PlayerState::DEAD) {
         return;
     }
 
@@ -114,6 +119,7 @@ void Player::Resurrect(bool inBossArena, float bossArenaX) {
     m_shatteredHearts = 0;
     m_bossHitsTaken = 0;
     m_wrathAvailable = true;
+    m_wrathEffectActive = false;
     m_invulnerableTimer = 3.0f;
     m_state = PlayerState::IDLE;
     m_stateTimer = 0.0f;
@@ -161,47 +167,52 @@ void Player::TriggerMelee() {
 
 void Player::StartDivineWrath() {
     m_wrathAvailable = false;
-    m_state = PlayerState::DIVINE_WRATH;
+    m_wrathEffectActive = true;
+    m_wrathFirstWaveDone = false;
+    m_wrathSecondWaveDone = false;
     m_wrathTimer = 0.0f;
     m_wrathTriggeredWipe = false;
-    m_screenFlashAlpha = 0.0f;
-    m_velocity = { 0.0f, 0.0f };
+    m_wrathOrigin = m_position;
+    m_wrathFacingLeft = m_facingLeft;
+    m_invulnerableTimer = std::max(m_invulnerableTimer, 1.25f);
+    m_screenFlashAlpha = 0.72f; // Instant explosive ignition flash without pausing gameplay!
 
-    AudioManager::PlaySfx(SFX_HOLY_BEAM);
-    AudioManager::PlaySfx(SFX_VOICE_WRATH_ALMIGHTY);
+    AudioManager::PlaySfx(SFX_FINISHER_SLAM);
+    AudioManager::PlaySfx(SFX_LION_ROAR);
+    AudioManager::PlaySfx(SFX_THUNDER);
+    AudioManager::PlaySfx(SFX_VOICE_LION_JUDAH);
 }
 
 bool Player::IsWrathScreenFrozen() const {
-    return m_state == PlayerState::DIVINE_WRATH;
+    return false; // Zero pause: Divine Wrath unleashes seamlessly in real-time combat flow!
 }
 
 void Player::UpdateWrath(float dt) {
+    if (!m_wrathEffectActive) return;
     m_wrathTimer += dt;
 
-    // Phase 1 (0.0s - 0.5s): Holy beam descends
-    // Phase 2 (0.5s - 1.0s): Lion transformation and roar
-    if (m_wrathTimer >= 0.5f && m_wrathTimer - dt < 0.5f) {
-        AudioManager::PlaySfx(SFX_LION_ROAR);
-        AudioManager::PlaySfx(SFX_VOICE_LION_JUDAH);
-    }
-
-    // Phase 3 (1.0s): Full white screen flash & board wipe trigger
-    if (m_wrathTimer >= 1.0f && !m_wrathTriggeredWipe) {
+    // Wave 1 (0.10s): Immediate explosive Lion shockwave detonation!
+    if (m_wrathTimer >= 0.10f && !m_wrathFirstWaveDone) {
+        m_wrathFirstWaveDone = true;
         m_wrathTriggeredWipe = true;
-        m_screenFlashAlpha = 1.0f;
     }
 
-    // Phase 4 (1.25s): Resume gameplay while white flash fades out over 1.5 - 2.0s
-    if (m_wrathTimer >= 1.25f) {
-        m_state = PlayerState::IDLE;
-        m_stateTimer = 0.0f;
+    // Wave 2 (0.48s): Follow-up shockwave blast as the blazing Lion tears across the edge of the screen!
+    if (m_wrathTimer >= 0.48f && !m_wrathSecondWaveDone) {
+        m_wrathSecondWaveDone = true;
+        m_wrathTriggeredWipe = true;
+        AudioManager::PlaySfx(SFX_WHIP_SLAM);
+    }
+
+    if (m_wrathTimer >= 1.10f) {
+        m_wrathEffectActive = false;
     }
 }
 
 void Player::Update(float dt, const InputState& input, Level& level, float closestEnemyDistX, bool enemyInFront) {
-    // Smoothly fade out screen flash back to normal colors over ~1.8 seconds
+    // Crisp explosive flash decay (~0.48s so fireballs & roaring Lion stay vivid!)
     if (m_screenFlashAlpha > 0.0f) {
-        m_screenFlashAlpha -= dt * 0.55f; // ~1.82 seconds total fade duration
+        m_screenFlashAlpha -= dt * 1.50f;
         if (m_screenFlashAlpha < 0.0f) m_screenFlashAlpha = 0.0f;
     }
 
@@ -215,10 +226,9 @@ void Player::Update(float dt, const InputState& input, Level& level, float close
         m_dropThroughIgnoreTimer -= dt;
     }
 
-    // Handle Divine Wrath state
-    if (m_state == PlayerState::DIVINE_WRATH) {
+    // Advance real-time Divine Wrath pyrotechnics WITHOUT locking player movement!
+    if (m_wrathEffectActive) {
         UpdateWrath(dt);
-        return;
     }
 
     // Handle Ascension finale state
@@ -269,10 +279,9 @@ void Player::Update(float dt, const InputState& input, Level& level, float close
         return;
     }
 
-    // Check Divine Wrath input
-    if (input.wrathPressed && m_wrathAvailable && m_state != PlayerState::DIVINE_WRATH) {
+    // Check Divine Wrath input (fires immediately in stride without interrupting movement!)
+    if (input.wrathPressed && m_wrathAvailable && !m_wrathEffectActive) {
         StartDivineWrath();
-        return;
     }
 
     // Save previous Y for one-way platform landing check
@@ -490,8 +499,8 @@ void Player::Update(float dt, const InputState& input, Level& level, float close
 }
 
 void Player::Draw() {
-    // Invulnerability flicker
-    if (m_invulnerableTimer > 0.0f) {
+    // Invulnerability flicker (never hide player during active Divine Wrath aura!)
+    if (m_invulnerableTimer > 0.0f && !m_wrathEffectActive) {
         int flicker = static_cast<int>(m_invulnerableTimer * 20.0f);
         if (flicker % 2 == 0) return;
     }
@@ -522,26 +531,11 @@ void Player::Draw() {
         GraphicsManager::DrawMeleeSlashEffect(m_position.x + (m_facingLeft ? 4.0f : 20.0f), m_position.y + 12.0f, m_facingLeft, progress);
     }
 
-    // Divine Wrath Visuals
-    if (m_state == PlayerState::DIVINE_WRATH) {
-        // Draw celestial beam descending
-        float beamAlpha = 0.0f;
-        if (m_wrathTimer < 0.5f) {
-            beamAlpha = m_wrathTimer / 0.5f;
-        } else if (m_wrathTimer < 1.1f) {
-            beamAlpha = 1.0f;
-        } else {
-            beamAlpha = 1.0f - (m_wrathTimer - 1.1f) / 0.4f;
-        }
-        GraphicsManager::DrawDivineBeam(m_position.x + 12.0f, beamAlpha);
-
-        // Transformation to Lion of Judah
-        if (m_wrathTimer >= 0.5f && m_wrathTimer < 1.35f) {
-            GraphicsManager::DrawDropShadow(m_position.x + 12.0f, m_position.y + 31.0f, 26.0f, 6.0f);
-            GraphicsManager::DrawDivineLionAura(m_position.x + 12.0f, m_position.y + 12.0f, m_wrathTimer);
-            GraphicsManager::DrawSprite(SPR_LION_OF_JUDAH, m_position.x - 4.0f, m_position.y - 2.0f, m_facingLeft);
-            return;
-        }
+    // Blazing Golden Aura enveloping Jesus in real-time while Divine Wrath is unleashed!
+    if (m_wrathEffectActive) {
+        float auraFade = std::clamp(1.0f - (m_wrathTimer / 1.10f), 0.0f, 1.0f);
+        GraphicsManager::DrawDivineBeam(m_position.x + 12.0f, auraFade * 0.72f);
+        GraphicsManager::DrawDivineLionAura(m_position.x + 12.0f, m_position.y + 12.0f, m_wrathTimer * 2.5f);
     }
 
     // Select sprite based on state

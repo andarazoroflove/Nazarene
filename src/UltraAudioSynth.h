@@ -1208,15 +1208,19 @@ inline Sound BuildUltraActionSfx(SoundEffect sfx) {
                 break;
             }
             case SFX_LION_ROAR: {
-                // Earth-shaking Lion of Judah chest roar (Dual formant growl + sub-bass rumble!)
-                float env = std::min(1.0f, t / 0.06f) * std::exp(-t * 1.8f);
-                float fGrowl = 82.0f - 24.0f * p + 14.0f * std::sin(kPi2 * 31.0f * t);
+                // Explosive Sub-Bass Shockwave Detonation + Earth-Shaking Lion of Judah Roar!
+                float fBlast = 36.0f + 150.0f * std::exp(-t * 24.0f);
+                ph2 += kPi2 * fBlast / sr;
+                float boom = std::sin(ph2) * std::exp(-t * 5.2f) * 0.95f;
+                float crack = nL * std::exp(-t * 36.0f) * 0.85f;
+                float env = std::min(1.0f, t / 0.03f) * std::exp(-t * 1.7f);
+                float fGrowl = 84.0f - 26.0f * p + 15.0f * std::sin(kPi2 * 32.0f * t);
                 ph1 += kPi2 * fGrowl / sr;
-                float vocal = FastTanh((std::sin(ph1) + 0.7f * std::sin(ph1 * 2.0f) + 0.45f * std::sin(ph1 * 3.0f)) * 2.2f);
-                lpL += 0.18f * (nL - lpL);
-                lpR += 0.18f * (nR - lpR);
-                outL = FastTanh((vocal * 0.78f + lpL * 0.65f) * env * 1.35f);
-                outR = FastTanh((vocal * 0.78f + lpR * 0.65f) * env * 1.35f);
+                float vocal = FastTanh((std::sin(ph1) + 0.75f * std::sin(ph1 * 2.0f) + 0.50f * std::sin(ph1 * 3.0f)) * 2.4f);
+                lpL += 0.22f * (nL - lpL);
+                lpR += 0.22f * (nR - lpR);
+                outL = FastTanh((boom + crack + (vocal * 0.80f + lpL * 0.70f) * env) * 1.45f);
+                outR = FastTanh((boom + crack + (vocal * 0.80f + lpR * 0.70f) * env) * 1.45f);
                 break;
             }
             case SFX_THUNDER: {

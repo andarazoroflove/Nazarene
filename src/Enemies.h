@@ -312,6 +312,7 @@ public:
     int GetHp() const { return m_hp; }
     int GetMaxHp() const { return m_maxHp; }
     void hurtTimerResetForTest() { m_hurtTimer = 0.0f; }
+    void SnapToPlatformOrGround(const Level& level);
     bool IsFacingLeft() const { return m_facingLeft; }
     bool HasBossWalkedOff() const { return m_bossWalkedOff; }
     bool HasPhase1WalkedOff() const { return m_phase1WalkedOff; }
@@ -576,6 +577,7 @@ public:
     EnemyManager();
     void Reset(int stageId = 1);
     void SpawnStageEnemies(int stageId = 1);
+    void SnapEnemiesToPlatforms(const Level& level);
     void SpawnBossDirect(EnemyType type, Vector2 pos, float minX, float maxX);
     void ClearAllEnemies();
     void Update(float dt, const Vector2& playerPos, Level& level, bool screenFrozen, bool triggerWrathWipe);
@@ -589,6 +591,7 @@ public:
     float GetClosestEnemyDistance(const Vector2& playerPos, bool playerFacingLeft, bool& outInFront) const;
     bool IsBossActive() const;
     Enemy* GetBoss() const;
+    const std::vector<Enemy>& GetEnemies() const { return m_enemies; }
     const std::vector<EnemyArrow>& GetArrows() const { return m_arrows; }
     const std::vector<EnemyDagger>& GetDaggers() const { return m_daggers; }
     const std::vector<DarkProjectile>& GetDarkProjectiles() const { return m_darkProjectiles; }

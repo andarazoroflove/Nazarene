@@ -5742,75 +5742,134 @@ void GraphicsManager::DrawFinishHimBanner(float time, float alpha) {
     DrawText(subText, stx, by + 25, 10, Color{ 115, 235, 255, textAlpha });
 }
 
-void GraphicsManager::DrawDivineWrathHyperCutIn(float timer) {
-    // Player WRATH_DURATION is 1.20f (counts down from 1.20f -> 0.0f)
+void GraphicsManager::DrawDivineWrathHyperCutIn(float originScreenX, float originScreenY, bool facingLeft, float timer) {
+    // Real-time, ZERO-PAUSE, TEXT-FREE Explosive Lion of Judah Super!
+    // timer counts down from 1.10f -> 0.0f while gameplay flows uninterrupted.
     if (timer <= 0.0f) return;
-    float elapsed = std::clamp(1.20f - timer, 0.0f, 1.20f);
-    float t = static_cast<float>(GetTime());
+    constexpr float totalDur = 1.10f;
+    float elapsed = std::clamp(totalDur - timer, 0.0f, totalDur);
+    float p = elapsed / totalDur;
+    float fade = (timer < 0.25f) ? (timer / 0.25f) : 1.0f;
+    fade = std::clamp(fade, 0.0f, 1.0f);
 
-    // Phase 1 (0.00s - 0.65s): CPS-2 Hyper Combo Diagonal Portrait Cut-In Banner!
+    float ox = std::clamp(originScreenX, 16.0f, (float)VIRTUAL_WIDTH - 16.0f);
+    float oy = std::clamp(originScreenY, 40.0f, (float)VIRTUAL_HEIGHT - 24.0f);
+
+    // 1. Twin Expanding Explosive Shockwave Rings + Radial Fireburst Rays from Jesus!
     if (elapsed < 0.68f) {
-        float cutAlpha = (elapsed < 0.10f) ? (elapsed / 0.10f) : ((elapsed > 0.52f) ? (1.0f - (elapsed - 0.52f) / 0.16f) : 1.0f);
-        cutAlpha = std::clamp(cutAlpha, 0.0f, 1.0f);
-        unsigned char bandA = static_cast<unsigned char>(215.0f * cutAlpha);
+        float sp = elapsed / 0.68f;
+        float rOuter = 12.0f + sp * 270.0f;
+        float rInner = 6.0f  + sp * 195.0f;
+        float ringA  = (1.0f - sp);
 
-        int bandY = 42;
-        int bandH = 54;
-        DrawRectangleGradientH(0, bandY, VIRTUAL_WIDTH, bandH,
-            Color{ 12, 38, 125, bandA },
-            Color{ 185, 115, 15, bandA });
-        DrawLineEx({ 0.0f, (float)bandY }, { (float)VIRTUAL_WIDTH, (float)bandY }, 2.0f, ColorAlpha(COLOR_GOLD_BRIGHT, cutAlpha));
-        DrawLineEx({ 0.0f, (float)(bandY + bandH) }, { (float)VIRTUAL_WIDTH, (float)(bandY + bandH) }, 2.0f, ColorAlpha(WHITE, cutAlpha));
+        DrawCircleGradient(static_cast<int>(ox), static_cast<int>(oy), std::min(140.0f, rInner * 0.85f),
+            Color{ 255, 210, 60, static_cast<unsigned char>(135 * ringA) },
+            Color{ 255, 70, 20, 0 });
 
-        // High-speed anime/CPS-2 horizontal speed streaks
-        for (int s = 0; s < 14; ++s) {
-            float sx = fmodf(t * (540.0f + s * 45.0f) + s * 37.0f, 380.0f) - 60.0f;
-            float sy = (float)bandY + 4.0f + (s * 4) % (bandH - 6);
-            float slen = 28.0f + (s % 4) * 18.0f;
-            DrawLineEx({ sx, sy }, { sx + slen, sy }, 1.2f, Color{ 255, 250, 195, static_cast<unsigned char>(195 * cutAlpha) });
+        for (int th = 0; th < 3; ++th) {
+            DrawCircleLines(static_cast<int>(ox), static_cast<int>(oy), rOuter - th * 1.5f,
+                Color{ 255, 235, 110, static_cast<unsigned char>(240 * ringA) });
+            DrawCircleLines(static_cast<int>(ox), static_cast<int>(oy), rInner - th * 1.2f,
+                Color{ 255, 85, 40, static_cast<unsigned char>(210 * ringA) });
         }
 
-        // Sliding Hero Portrait on Left
-        float slideX = (elapsed < 0.12f) ? (-48.0f + (elapsed / 0.12f) * 58.0f) : 10.0f;
-        if (s_ultraPortraitJesus.id > 0) {
-            DrawCircleGradient(static_cast<int>(slideX + 25.0f), bandY + bandH / 2, 28.0f,
-                ColorAlpha(COLOR_GOLD_BRIGHT, 0.75f * cutAlpha), Color{ 255, 200, 50, 0 });
-            Rectangle pSrc = { 0.0f, 0.0f, (float)s_ultraPortraitJesus.width, (float)s_ultraPortraitJesus.height };
-            Rectangle pDst = { slideX, (float)(bandY + 2), 50.0f, 50.0f };
-            DrawTexturePro(s_ultraPortraitJesus, pSrc, pDst, { 0.0f, 0.0f }, 0.0f, ColorAlpha(WHITE, cutAlpha));
-            DrawRectangleLinesEx(pDst, 1.2f, ColorAlpha(COLOR_GOLD_BRIGHT, cutAlpha));
+        // 16 Radial Explosive Solar Rays
+        for (int ray = 0; ray < 16; ++ray) {
+            float ang = ray * (6.2831853f / 16.0f) + sp * 0.45f;
+            float r0 = rInner * 0.45f;
+            float r1 = rOuter * ((ray % 2 == 0) ? 1.08f : 0.82f);
+            Vector2 a = { ox + cosf(ang) * r0, oy + sinf(ang) * r0 };
+            Vector2 b = { ox + cosf(ang) * r1, oy + sinf(ang) * r1 };
+            DrawLineEx(a, b, (ray % 2 == 0) ? 2.6f : 1.5f,
+                Color{ 255, 245, 175, static_cast<unsigned char>(205 * ringA) });
         }
-
-        const char* line1 = "DIVINE HYPER MIRACLE!!";
-        const char* line2 = "WRATH OF THE ALMIGHTY!";
-        DrawText(line1, 69, bandY + 11, 10, Color{ 0, 0, 0, static_cast<unsigned char>(230 * cutAlpha) });
-        DrawText(line1, 68, bandY + 10, 10, ColorAlpha(Color{ 120, 240, 255, 255 }, cutAlpha));
-
-        DrawText(line2, 70, bandY + 26, 16, Color{ 0, 0, 0, static_cast<unsigned char>(240 * cutAlpha) });
-        bool flash = (static_cast<int>(t * 18.0f) % 2 == 0);
-        DrawText(line2, 68, bandY + 24, 16, ColorAlpha(flash ? COLOR_GOLD_BRIGHT : WHITE, cutAlpha));
     }
 
-    // Phase 2 (0.35s - 1.18s): Colossal Blazing Lion of Judah Charging Across Screen!
-    if (elapsed >= 0.32f && s_sprites[SPR_LION_OF_JUDAH].id > 0) {
-        float chargeP = std::clamp((elapsed - 0.32f) / 0.82f, 0.0f, 1.0f);
-        float lionX = -95.0f + chargeP * (VIRTUAL_WIDTH + 190.0f);
-        float lionY = 78.0f + sinf(chargeP * 12.0f) * 5.0f;
-        Texture2D lionTex = s_sprites[SPR_LION_OF_JUDAH];
-        Rectangle lSrc = { 0.0f, 0.0f, (float)lionTex.width, (float)lionTex.height };
+    // 2. Seven Forked Celestial Lightning Bolts Crashing Across the Battlefield!
+    if (elapsed < 0.72f) {
+        float lFade = 1.0f - (elapsed / 0.72f);
+        for (int b = 0; b < 7; ++b) {
+            float boltOnset = b * 0.065f;
+            if (elapsed < boltOnset || elapsed > boltOnset + 0.24f) continue;
+            float bp = 1.0f - (elapsed - boltOnset) / 0.24f;
+            float bx = 22.0f + b * 46.0f + sinf(b * 3.7f) * 10.0f;
+            float curX = bx;
+            float curY = 0.0f;
+            for (int seg = 0; seg < 6; ++seg) {
+                float nextY = (seg + 1) * (GROUND_Y / 6.0f);
+                float jag = ((seg + b) % 2 == 0 ? 9.0f : -9.0f);
+                float nextX = (seg == 5) ? bx : (bx + jag);
+                DrawLineEx({ curX, curY }, { nextX, nextY }, 4.5f,
+                    Color{ 255, 195, 50, static_cast<unsigned char>(150 * bp * lFade) });
+                DrawLineEx({ curX, curY }, { nextX, nextY }, 2.0f,
+                    Color{ 255, 255, 245, static_cast<unsigned char>(245 * bp * lFade) });
+                curX = nextX;
+                curY = nextY;
+            }
+            // Explosive ground crater fireball at lightning strike point!
+            DrawCircleGradient(static_cast<int>(bx), static_cast<int>(GROUND_Y - 2.0f), 22.0f * bp,
+                Color{ 255, 245, 180, static_cast<unsigned char>(220 * bp) },
+                Color{ 255, 80, 20, 0 });
+        }
+    }
 
-        // 3 Golden CPS-2 Afterimage Trails
-        for (int tr = 3; tr >= 1; --tr) {
-            Rectangle trDst = { lionX - tr * 18.0f, lionY + sinf((chargeP - tr * 0.05f) * 12.0f) * 4.0f, 88.0f, 68.0f };
-            Color trCol = (tr % 2 == 0) ? Color{ 80, 210, 255, static_cast<unsigned char>(110 / tr) }
-                                        : Color{ 255, 200, 50, static_cast<unsigned char>(140 / tr) };
+    // 3. Colossal Blazing Lion of Judah Erupting Outward & Tearing Across the Screen!
+    if (s_sprites[SPR_LION_OF_JUDAH].id > 0) {
+        float dir = facingLeft ? -1.0f : 1.0f;
+        float travel = p * (VIRTUAL_WIDTH + 170.0f);
+        float startX = facingLeft ? std::max(ox + 20.0f, (float)VIRTUAL_WIDTH - 40.0f) : std::min(ox - 50.0f, 10.0f);
+        float lionW = 106.0f;
+        float lionH = 82.0f;
+        float lionX = startX + dir * travel - (facingLeft ? lionW * 0.5f : 0.0f);
+        float lionY = (GROUND_Y - lionH + 6.0f) - fabsf(sinf(p * 11.0f)) * 14.0f;
+
+        Texture2D lionTex = s_sprites[SPR_LION_OF_JUDAH];
+        Rectangle lSrc = { 0.0f, 0.0f, (float)lionTex.width * (facingLeft ? -1.0f : 1.0f), (float)lionTex.height };
+
+        // 5 Blazing Fiery Afterimage Trails + Fireball Wake!
+        for (int tr = 5; tr >= 1; --tr) {
+            float trailX = lionX - dir * (tr * 19.0f);
+            float trailY = lionY + sinf((p - tr * 0.04f) * 14.0f) * 4.0f;
+            Rectangle trDst = { trailX, trailY, lionW, lionH };
+            Color trCol = (tr >= 4)
+                ? Color{ 255, 65, 25, static_cast<unsigned char>((150 / tr) * fade) }
+                : Color{ 255, 210, 55, static_cast<unsigned char>((190 / tr) * fade) };
             DrawTexturePro(lionTex, lSrc, trDst, { 0.0f, 0.0f }, 0.0f, trCol);
+
+            // Rolling ground fireballs in the Lion's wake
+            float fbX = trailX + lionW * 0.5f;
+            float fbY = GROUND_Y - 6.0f - (tr % 3) * 6.0f;
+            DrawCircleGradient(static_cast<int>(fbX), static_cast<int>(fbY), 20.0f - tr * 2.0f,
+                Color{ 255, 230, 95, static_cast<unsigned char>(170 * fade / tr) },
+                Color{ 255, 60, 15, 0 });
         }
 
-        DrawCircleGradient(static_cast<int>(lionX + 44.0f), static_cast<int>(lionY + 34.0f), 46.0f,
-            Color{ 255, 235, 110, 130 }, Color{ 255, 160, 20, 0 });
-        Rectangle lDst = { lionX, lionY, 88.0f, 68.0f };
-        DrawTexturePro(lionTex, lSrc, lDst, { 0.0f, 0.0f }, 0.0f, WHITE);
+        // Intense Golden-Crimson Fireball Halo & Sonic Roar Shockwave Cone in Front of Lion!
+        float lionCx = lionX + lionW * 0.5f;
+        float lionCy = lionY + lionH * 0.5f;
+        DrawCircleGradient(static_cast<int>(lionCx), static_cast<int>(lionCy), 56.0f,
+            Color{ 255, 240, 120, static_cast<unsigned char>(175 * fade) },
+            Color{ 255, 90, 20, 0 });
+
+        float jawX = lionCx + dir * 44.0f;
+        DrawCircleLines(static_cast<int>(jawX), static_cast<int>(lionCy - 4.0f), 18.0f + fmodf(elapsed * 95.0f, 22.0f),
+            Color{ 255, 250, 200, static_cast<unsigned char>(210 * fade) });
+
+        Rectangle lDst = { lionX, lionY, lionW, lionH };
+        DrawTexturePro(lionTex, lSrc, lDst, { 0.0f, 0.0f }, 0.0f, ColorAlpha(WHITE, fade));
+    }
+
+    // 4. 28 High-Velocity Explosive Sparks & Embers Flying Across Screen!
+    for (int e = 0; e < 28; ++e) {
+        float ang = e * 2.39996f; // Golden-angle distribution
+        float spd = 95.0f + (e % 7) * 38.0f;
+        float ex = ox + cosf(ang) * spd * elapsed;
+        float ey = oy + sinf(ang) * spd * elapsed - 22.0f * elapsed;
+        if (ex >= -8.0f && ex <= VIRTUAL_WIDTH + 8.0f && ey >= -8.0f && ey <= VIRTUAL_HEIGHT + 8.0f) {
+            Color c = (e % 3 == 0) ? WHITE : ((e % 2 == 0) ? COLOR_GOLD_BRIGHT : Color{ 255, 95, 35, 255 });
+            c.a = static_cast<unsigned char>(235 * fade);
+            DrawSpark(ex, ey, (e % 4 == 0) ? 3.2f : 2.0f, c);
+        }
     }
 }
 

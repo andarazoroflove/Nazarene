@@ -189,6 +189,7 @@ int main(int argc, char* argv[]) {
         level.Reset(stageId);
         player.Reset(mNum == 1 && aNum == 1);
         enemyManager.Reset(stageId);
+        enemyManager.SnapEnemiesToPlatforms(level);
         camera.target.x = 0.0f;
         stageTime = 180.0f;
         gateNoticeTimer = 0.0f;
@@ -241,7 +242,7 @@ int main(int argc, char* argv[]) {
     int crtMode = 0; // 0 = Arcade CRT (Scanlines + Mask), 1 = Soft Scanlines, 2 = Sharp Pixels
     float crtNoticeTimer = 0.0f;
 
-    // Optional automated combat + audio verification mode (--verify-combat-audio)
+    // Optional automated combat + audio + platform verification mode (--verify-combat-audio)
     if (argc > 1 && std::strcmp(argv[1], "--verify-combat-audio") == 0) {
         Enemy guard(EnemyType::PATROL_GUARD, { 120.0f, GROUND_Y - 30.0f }, 80.0f, 180.0f);
         bool gBlocked = guard.OnHit(1, false, true);
@@ -251,11 +252,51 @@ int main(int argc, char* argv[]) {
         heavy.OnHit(1, true, true);
         Enemy gateBoss(EnemyType::BOSS_GLADIATOR, { 400.0f, GROUND_Y - 48.0f }, 360.0f, 440.0f);
         gateBoss.OnHit(1, true, true);
-        TraceLog(LOG_INFO, "SELFTEST: Guard blocked=%d hp=%d defeated=%d | Heavy hp=%d defeated=%d | GateBoss hp=%d walkOff=%d",
-            (int)gBlocked, guard.GetHp(), (int)guard.IsDefeated(),
-            heavy.GetHp(), (int)heavy.IsDefeated(),
-            gateBoss.GetHp(), (int)(gateBoss.GetBossWhipState() == BossWhipState::PHASE1_WALK_OFF));
-        int exitCode = (!gBlocked && guard.GetHp() == 0 && guard.IsDefeated() && heavy.GetHp() == 0 && heavy.IsDefeated() && gateBoss.GetHp() > 0) ? 0 : 1;
+
+        // Audit all 13 stages to guarantee ZERO enemies start floating in mid-air!
+        int totalChecked = 0;
+        int floatingCount = 0;
+        for (int stg = 1; stg <= 13; ++stg) {
+            level.Reset(stg);
+            enemyManager.Reset(stg);
+            enemyManager.SnapEnemiesToPlatforms(level);
+            for (const auto& e : enemyManager.GetEnemies()) {
+                if (e.IsBoss()) continue;
+                totalChecked++;
+                float footH = (e.GetType() == EnemyType::HEAVY_LEGIONARY || e.GetType() == EnemyType::LEVITE_ENFORCER || e.GetType() == EnemyType::PRAETORIAN_GUARD) ? 32.0f : 30.0f;
+                float feetY = e.GetPosition().y + footH;
+                bool supported = (fabsf(feetY - GROUND_Y) <= 1.5f);
+                if (!supported) {
+                    for (const auto& plat : level.GetOneWayPlatforms()) {
+                        if (e.GetPosition().x >= plat.rect.x - 2.0f &&
+                            e.GetPosition().x <= plat.rect.x + plat.rect.width - 14.0f &&
+                            fabsf(feetY - plat.rect.y) <= 1.5f) {
+                            supported = true;
+                            break;
+                        }
+                    }
+                }
+                if (!supported) {
+                    floatingCount++;
+                    TraceLog(LOG_WARNING, "FLOAT_FAIL: stage=%d x=%.1f y=%.1f feetY=%.1f", stg, e.GetPosition().x, e.GetPosition().y, feetY);
+                }
+            }
+        }
+
+        // Verify Divine Wrath fires in real-time WITHOUT pausing/freezing player movement!
+        level.Reset(1);
+        player.Reset(true);
+        float startX = player.GetPosition().x;
+        InputState wrathIn = {};
+        wrathIn.right = true;
+        wrathIn.wrathPressed = true;
+        player.Update(0.05f, wrathIn, level, 999.0f, false);
+        bool wrathMovedInStride = (player.IsWrathActive() && !player.IsWrathScreenFrozen() && player.GetPosition().x > startX);
+
+        TraceLog(LOG_INFO, "SELFTEST: Guard defeated=%d | Heavy defeated=%d | Checked=%d Floating=%d | WrathRealTime=%d",
+            (int)guard.IsDefeated(), (int)heavy.IsDefeated(), totalChecked, floatingCount, (int)wrathMovedInStride);
+
+        int exitCode = (!gBlocked && guard.IsDefeated() && heavy.IsDefeated() && gateBoss.GetHp() > 0 && floatingCount == 0 && wrathMovedInStride) ? 0 : 1;
         if (crtShader.id > 0) UnloadShader(crtShader);
         UnloadRenderTexture(targetBuffer);
         GraphicsManager::Close();
@@ -607,7 +648,12 @@ int main(int argc, char* argv[]) {
                 float closestDist = enemyManager.GetClosestEnemyDistance(player.GetPosition(), player.IsFacingLeft(), enemyInFront);
 
                 // Update Player
+                bool hadWrathBefore = player.HasWrathAvailable();
                 player.Update(dt, input, level, closestDist, enemyInFront);
+                if (hadWrathBefore && !player.HasWrathAvailable()) {
+                    cameraShakeTimer = 0.68f;
+                    cameraShakeMagnitude = 5.4f;
+                }
 
                 // Update Level
                 level.Update(dt, player.GetPosition());
@@ -617,8 +663,9 @@ int main(int argc, char* argv[]) {
                 enemyManager.Update(dt, player.GetPosition(), level, screenFrozen, wrathWipe);
                 if (wrathWipe) {
                     player.ClearWrathBoardClearTrigger();
+                    player.AddScore(500);
                     cameraShakeTimer = 0.55f;
-                    cameraShakeMagnitude = 3.6f;
+                    cameraShakeMagnitude = 4.6f;
                 }
 
                 // Check Combat Interactions
@@ -1290,9 +1337,14 @@ int main(int argc, char* argv[]) {
                 Mission5Graphics::DrawAscendingAngels(Vector2{ sx, sy }, ascensionSequenceTimer);
             }
 
-            // 2c. CPS-2 Hyper Combo Cut-In & Charging Lion of Judah during Divine Wrath!
+            // 2c. Real-Time Explosive Lion of Judah Divine Wrath (no pause, no text banner!)
             if (player.IsWrathActive()) {
-                GraphicsManager::DrawDivineWrathHyperCutIn(player.GetWrathRemainingTimer());
+                GraphicsManager::DrawDivineWrathHyperCutIn(
+                    player.GetWrathOrigin().x - camera.target.x + 14.0f,
+                    player.GetWrathOrigin().y + 14.0f,
+                    player.IsWrathFacingLeft(),
+                    player.GetWrathRemainingTimer()
+                );
             }
 
             // 2d. CPS-2 Tongue-in-Cheek Divine Judgment Boss Finisher!

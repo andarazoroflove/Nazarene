@@ -77,7 +77,7 @@ Enemy::Enemy(EnemyType type, Vector2 pos, float patrolMinX, float patrolMaxX)
         case EnemyType::SICARII_ASSASSIN:
             m_maxHp = 2;
             m_hp = 2;
-            m_sicariiState = SicariiState::WALL_CLING;
+            m_sicariiState = SicariiState::STAND;
             m_sicariiTimer = 0.0f;
             m_sicariiThrowCooldown = 1.2f;
             m_sicariiHopCooldown = 2.0f;
@@ -276,6 +276,75 @@ Rectangle Enemy::GetHurtbox() const {
             return { m_position.x + 6.0f, m_position.y + 4.0f, 22.0f, 32.0f };
     }
     return { m_position.x, m_position.y, 16.0f, 28.0f };
+}
+
+void Enemy::SnapToPlatformOrGround(const Level& level) {
+    if (IsBoss()) return;
+
+    float footH = 30.0f;
+    if (m_type == EnemyType::HEAVY_LEGIONARY ||
+        m_type == EnemyType::LEVITE_ENFORCER ||
+        m_type == EnemyType::PRAETORIAN_GUARD) {
+        footH = 32.0f;
+    }
+
+    if (m_type == EnemyType::SICARII_ASSASSIN &&
+        (m_sicariiState == SicariiState::WALL_CLING || m_sicariiState == SicariiState::WALL_CRAWL)) {
+        m_sicariiState = SicariiState::STAND;
+    }
+
+    // If enemy was placed above ground level, anchor it squarely onto the nearest real platform!
+    if (m_position.y < GROUND_Y - 36.0f) {
+        const auto& plats = level.GetOneWayPlatforms();
+        const OneWayPlatform* bestPlat = nullptr;
+        float bestScore = 1e9f;
+
+        for (const auto& plat : plats) {
+            if (plat.rect.width < 28.0f) continue;
+            float minStandX = plat.rect.x + 2.0f;
+            float maxStandX = plat.rect.x + plat.rect.width - 22.0f;
+            if (maxStandX < minStandX) maxStandX = minStandX;
+
+            float dx = 0.0f;
+            if (m_position.x < minStandX) dx = minStandX - m_position.x;
+            else if (m_position.x > maxStandX) dx = m_position.x - maxStandX;
+
+            float targetY = plat.rect.y - footH;
+            float dy = fabsf(targetY - m_position.y);
+
+            // Prefer platforms directly beneath/near the intended X, and close in elevation
+            float score = dx * 2.2f + dy * 0.65f;
+            if (dx <= 135.0f && score < bestScore) {
+                bestScore = score;
+                bestPlat = &plat;
+            }
+        }
+
+        if (bestPlat != nullptr) {
+            float minStandX = bestPlat->rect.x + 2.0f;
+            float maxStandX = std::max(minStandX, bestPlat->rect.x + bestPlat->rect.width - 22.0f);
+            m_position.x = std::clamp(m_position.x, minStandX, maxStandX);
+            m_position.y = bestPlat->rect.y - footH;
+
+            // Clamp patrol bounds strictly inside the platform edges so they NEVER walk into mid-air!
+            m_patrolMinX = std::clamp(m_patrolMinX, minStandX, maxStandX);
+            m_patrolMaxX = std::clamp(m_patrolMaxX, minStandX, maxStandX);
+            if (m_patrolMinX > m_patrolMaxX) {
+                m_patrolMinX = m_patrolMaxX = m_position.x;
+            }
+            return;
+        }
+    }
+
+    // Otherwise plant squarely on solid ground!
+    m_position.y = GROUND_Y - footH;
+    float maxWorldX = std::max(60.0f, level.GetArenaGateX() - 36.0f);
+    m_position.x = std::clamp(m_position.x, 24.0f, maxWorldX);
+    m_patrolMinX = std::clamp(m_patrolMinX, 20.0f, maxWorldX);
+    m_patrolMaxX = std::clamp(m_patrolMaxX, 20.0f, maxWorldX);
+    if (m_patrolMinX > m_patrolMaxX) {
+        m_patrolMinX = m_patrolMaxX = m_position.x;
+    }
 }
 
 Rectangle Enemy::GetAttackHitbox() const {
@@ -929,6 +998,24 @@ void Enemy::Update(float dt, const Vector2& playerPos, Level& level) {
                     if (dist > 30.0f) {
                         float stalkDir = (playerPos.x < m_position.x) ? -1.0f : 1.0f;
                         m_position.x += stalkDir * 55.0f * dt;
+                    }
+
+                    // If standing on an elevated ledge and stepped off its edge, fall naturally via HOP gravity!
+                    if (m_position.y < GROUND_Y - 34.0f) {
+                        bool onLedge = false;
+                        float feetY = m_position.y + 30.0f;
+                        for (const auto& plat : level.GetOneWayPlatforms()) {
+                            if (m_position.x + 18.0f > plat.rect.x + 2.0f &&
+                                m_position.x + 4.0f < plat.rect.x + plat.rect.width - 2.0f &&
+                                fabsf(feetY - plat.rect.y) < 6.5f) {
+                                onLedge = true;
+                                break;
+                            }
+                        }
+                        if (!onLedge) {
+                            m_sicariiState = SicariiState::HOP;
+                            m_velocity.y = 0.0f;
+                        }
                     }
                     break;
                 }
@@ -3052,6 +3139,12 @@ void EnemyManager::SpawnBossDirect(EnemyType type, Vector2 pos, float minX, floa
     m_enemies.emplace_back(type, pos, minX, maxX);
 }
 
+void EnemyManager::SnapEnemiesToPlatforms(const Level& level) {
+    for (auto& enemy : m_enemies) {
+        enemy.SnapToPlatformOrGround(level);
+    }
+}
+
 void EnemyManager::ClearAllEnemies() {
     m_enemies.clear();
     m_arrows.clear();
@@ -3417,16 +3510,32 @@ void EnemyManager::Update(float dt, const Vector2& playerPos, Level& level, bool
 
         for (auto& enemy : m_enemies) {
             if (enemy.IsActive() && !enemy.IsDefeated()) {
-                // If standard enemy on screen, eliminate!
+                // Only detonate enemies visible on / immediately around the screen so distant stage sections stay populated!
+                if (!enemy.IsBoss() && fabsf(enemy.GetPosition().x - playerPos.x) > 245.0f) {
+                    continue;
+                }
+                Vector2 ep = enemy.GetPosition();
                 if (!enemy.IsBoss()) {
                     enemy.OnHit(99, true, true);
-                    SpawnExplosion(enemy.GetPosition(), COLOR_GOLD_BRIGHT);
-                    SpawnExplosion(Vector2{ enemy.GetPosition().x + 8.0f, enemy.GetPosition().y - 6.0f }, COLOR_ROMAN_CRIMSON);
+                    // Massive multi-stage CPS-2 golden-crimson fireball burst!
+                    for (int k = 0; k < 38; ++k) {
+                        float ang = (float)rand() / (float)RAND_MAX * 6.28318f;
+                        float spd = 55.0f + (float)rand() / (float)RAND_MAX * 185.0f;
+                        DeathParticle p;
+                        p.position = { ep.x + 12.0f, ep.y + 14.0f };
+                        p.velocity = { cosf(ang) * spd, sinf(ang) * spd - 35.0f };
+                        p.color = (k % 3 == 0) ? WHITE : ((k % 2 == 0) ? COLOR_GOLD_BRIGHT : Color{ 255, 75, 30, 255 });
+                        p.life = 0.65f;
+                        p.maxLife = 0.65f;
+                        m_particles.push_back(p);
+                    }
+                    AudioManager::PlaySfx(SFX_ENEMY_DEFEAT);
                 } else {
-                    // Boss takes 4 pips damage from Wrath
-                    enemy.OnHit(4, true, true);
-                    SpawnExplosion(enemy.GetPosition(), COLOR_GOLD_BRIGHT);
-                    SpawnSpark(Vector2{ enemy.GetPosition().x + 12.0f, enemy.GetPosition().y + 12.0f }, WHITE);
+                    // Boss takes 2 pips per wave (4 pips total across the 2 shockwaves!)
+                    enemy.OnHit(2, true, true);
+                    SpawnExplosion({ ep.x + 16.0f, ep.y + 18.0f }, COLOR_GOLD_BRIGHT);
+                    SpawnExplosion({ ep.x + 16.0f, ep.y + 8.0f }, COLOR_ROMAN_CRIMSON);
+                    SpawnSpark({ ep.x + 16.0f, ep.y + 14.0f }, WHITE);
                 }
             }
         }
@@ -3708,6 +3817,7 @@ void EnemyManager::Update(float dt, const Vector2& playerPos, Level& level, bool
             }
 
             m_enemies.emplace_back(spawnType, Vector2{ spawnX, spawnY }, patrolMinX, patrolMaxX);
+            m_enemies.back().SnapToPlatformOrGround(level);
         }
     }
 

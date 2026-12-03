@@ -51,6 +51,7 @@ public:
     float GetArenaMinX() const { return m_arenaMinX; }
     float GetArenaMaxX() const { return m_arenaMaxX; }
     const std::vector<Rectangle>& GetCrates() const { return m_crates; }
+    const std::vector<OneWayPlatform>& GetOneWayPlatforms() const { return m_oneWayPlatforms; }
 
 private:
     TileId m_tilemap[LEVEL_TILES_Y][LEVEL_TILES_X];
